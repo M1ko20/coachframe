@@ -701,6 +701,16 @@
         }
       }
     },
+    "Pass into space": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihrávka do běhu"
+          }
+        }
+      }
+    },
     "Pause": {
       "localizations": {
         "cs": {
@@ -740,6 +750,9 @@
           }
         }
       }
+    },
+    "Playmaker": {
+      "shouldTranslate": false
     },
     "Power play": {
       "localizations": {

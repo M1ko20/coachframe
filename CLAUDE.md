@@ -206,6 +206,19 @@ Launch argumenty (`xcrun simctl launch <sim> app.playmaker.Playmaker …`):
 
 Testovací video: `ffmpeg -f lavfi -i testsrc=size=1920x1080:rate=30:duration=40 -f lavfi -i sine=duration=40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest TestMedia/sample-match.mp4`
 
+## App Store
+
+Postup vydání a texty jsou v `AppStore/README.md`. Weby (podpora, zásady
+ochrany soukromí) jsou v `docs/`. Ikona se generuje přes `scripts/make_icon.py`
+a screenshoty přes `scripts/screenshots.sh <video>`.
+
+- Při přidání API z kategorie „required reason“ (UserDefaults, místo na disku,
+  časy souborů, …) doplnit `Playmaker/Resources/PrivacyInfo.xcprivacy`.
+- Nové oprávnění: klíč v `project.yml` a český text v `InfoPlist.xcstrings`.
+- Nové pole v CloudKit záznamu: po vyzkoušení nasadit schéma do Production.
+- Nic nesbíráme. Kdyby přibyla analytika nebo server, je potřeba změnit
+  údaje o ochraně soukromí v App Store Connect, manifest i `docs/privacy.html`.
+
 ## Pravidla pro práci
 
 - Malé, ucelené kroky. Po každém kroku build a testy na iPad simulátoru.
