@@ -1,0 +1,168 @@
+# Playmaker
+
+Nativní iPad appka pro florbalové trenéry: rozbor videa (kreslení, krokování po
+snímcích, nahrání rozboru s hlasem), **živé klipy ze zápasu** („posledních 30 s“
+jedním klepnutím na střídačce) a **sdílení videí mezi trenéry bez vlastního
+serveru** (přes iCloud trenérů).
+
+Funkční předloha rozboru videa je webová appka
+https://github.com/M1ko20/video_coach_player. UX a pravidla přebíráme z ní, kód
+píšeme nativně znovu.
+
+## Rozhodnutí (neměnit bez domluvy)
+
+- **Platforma:** jen Apple. Primárně iPad (iPadOS 17+). iPhone zatím není cíl,
+  ale layout nesmí iPad natvrdo předpokládat.
+- **Stack:** Swift 6 (strict concurrency), SwiftUI, Observation (`@Observable`),
+  AVFoundation, SwiftData pro metadata, CloudKit pro sdílení. Žádné závislosti
+  třetích stran bez domluvy. Výjimkou bude později RTSP knihovna pro IP kameru.
+- **Žádný vlastní backend ani úložiště.** Videa leží na zařízení a ve sdíleném
+  iCloudu trenérů (CloudKit shared database). Nic nenahráváme na náš server.
+- **Hráči appku nemají.** Videa dostávají exportem (share sheet: WhatsApp,
+  Messenger, Soubory…) jako MP4 (H.264/HEVC + AAC).
+- **Jazyk UI:** čeština a angličtina přes String Catalog (`Localizable.xcstrings`).
+  Žádné natvrdo napsané texty v UI. Kód, identifikátory a commity anglicky.
+- **Distribuce:** zatím Xcode/TestFlight, App Store později. Developer účet existuje.
+
+## Projekt
+
+- Xcode projekt se generuje přes **XcodeGen** z `project.yml`. `.xcodeproj` se
+  needituje ručně a necommituje (`brew install xcodegen`, pak `xcodegen generate`).
+- Build: `xcodebuild -scheme Playmaker -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' build`
+- Testy: `xcodebuild ... test` (Swift Testing, `import Testing`).
+- **Simulátor nemá kameru.** Pro vývoj existuje `FileVideoSource`, který přehrává
+  testovací video jako živý zdroj. Celý živý režim se musí dát vyzkoušet v simulátoru.
+
+```
+Playmaker/
+  App/            vstup appky, navigace, prostředí (dependency container)
+  Library/        knihovna zápasů a klipů, SwiftData modely
+  Player/         přehrávač: AVPlayer controller, timeline, frame scrubber, transport
+  Annotations/    model kreseb, nástroje, overlay, výběr, undo/redo
+  Recording/      nahrání rozboru (video + kresby + hlas) → MP4
+  Live/           živý režim: zdroje videa, segmentový zápis, buffer, klipy, značky
+  Sharing/        CloudKit týmová knihovna, export přes share sheet
+  UI/             sdílené komponenty a styly
+  Resources/      Localizable.xcstrings, assets
+PlaymakerTests/
+```
+
+## Architektura
+
+### Přehrávač (port z video_coach_player)
+- `PlayerController` obaluje `AVPlayer`. Aktuální čas **nejde přes SwiftUI stav**:
+  playhead a časový údaj se aktualizují přes periodic time observer nebo
+  `CADisplayLink` přímo, aby přehrávání nevyvolávalo překreslování celého view.
+- Seeky se slučují: když dekodér ještě pracuje, drží se jen poslední požadovaná
+  pozice (`seek(to:toleranceBefore:.zero,toleranceAfter:.zero)` + coalescing).
+- Krokování po snímcích přes `AVPlayerItem.step(byCount:)`. Frame scrubber
+  (pravítko s ryskou na snímek) bez náhledů, kvůli výkonu.
+- Rychlosti 0.25×–2×, smyčka úseku (A–B).
+
+### Kresby
+- Vektorové tvary: volná čára, čára, šipka, kruh (vždy kulatý, kreslí se ze
+  středu), obdélník, text. 8 barev, 4 tloušťky, styl plná / čárkovaná / tečkovaná.
+  Každý nástroj si pamatuje vlastní styl.
+- **Souřadnice normalizované 0–1 vůči snímku videa**, tloušťky v tisícinách
+  výšky videa. Overlay leží přesně nad `videoRect` (aspect-fit), takže kresby
+  při změně layoutu nebo rotaci neujedou.
+- Kresby se mění **jen přes `AnnotationStore`** (add, replace, remove, clear,
+  undo, redo). Rozdělané gesto žije mimo store a do historie jde jako jedna změna.
+- Ovládání prstem i Apple Pencilem (pencil kreslí, prst může posouvat, pokud
+  je to zapnuté). Ovládací prvky dimenzované na prst, tedy aspoň 44 pt.
+
+### Nahrání rozboru
+- Skládá snímky videa a vykreslené kresby do `CVPixelBuffer` a přidává zvuk
+  videa a mikrofon. Zapisuje `AVAssetWriter` do MP4. Během nahrávání jde pauzovat,
+  krokovat i kreslit a všechno se do výsledku propíše.
+- ReplayKit nepoužíváme, protože by nahrál i UI.
+
+### Živý režim (klip „posledních N s“)
+- `VideoSource` je protokol, který dodává `CMSampleBuffer` (video + audio)
+  s časovými značkami. Implementace:
+  1. `CaptureVideoSource`: `AVCaptureSession`, vestavěná kamera **nebo USB-C
+     kamera** (`AVCaptureDevice.DeviceType.external`). **Začínáme tímhle.**
+  2. `FileVideoSource`: testovací soubor jako živý zdroj (simulátor, testy).
+  3. `RTSPVideoSource`: IP kamera, až později (cílový stav). Rozhraní se kvůli
+     ní nesmí měnit.
+  4. Možná `PeerVideoSource`: druhé Apple zařízení na tribuně přes Multipeer.
+- `SegmentWriter`: `AVAssetWriter` s `outputFileTypeProfile = .mpeg4AppleHLS`
+  a `preferredOutputSegmentInterval` ≈ 1 s. Delegate dostává fMP4 segmenty a ty
+  se ukládají na disk (`init.mp4` + `seg_00001.m4s`…) spolu s indexem časů.
+  - **Celý zápas = všechny segmenty.** Záznam zápasu se neztratí, ani když appka
+    spadne: zapsané segmenty zůstávají platné.
+  - **Klip = init + segmenty pokrývající posledních N s**, spojené bytově do
+    jednoho fMP4. Je to okamžité, bez transkódování. Přesný ořez se dělá
+    `timeRange` při přehrávání nebo exportu.
+- Tlačítko klipu: přednastavené délky (10 / 20 / 30 / 60 s, výchozí 30 s).
+  Klip se hned otevře v přehrávači s kreslením a **nahrávání pořád běží na pozadí**.
+- Rychlé značky během zápasu (gól, šance, chyba v obraně, přesilovka…, dají se
+  upravit): klepnutí uloží čas, později se z něj dá vyrobit klip.
+- Během živého režimu: `isIdleTimerDisabled = true`, sledovat teplotu
+  (`ProcessInfo.thermalState`) a volné místo, při nedostatku varovat. Přerušení
+  (hovor, zamknutí) nesmí zničit už zapsané segmenty.
+
+### Knihovna a sdílení
+- SwiftData modely: `Match` (zápas, soupeř, datum, zdroj), `Clip` (odkaz na
+  zápas, časový rozsah, značky), `Analysis` (nahraný rozbor), `Marker`,
+  `AnnotationSet`. Videa jsou soubory v `Application Support/Media/…`,
+  v databázi se ukládají jen cesty.
+- Sdílení mezi trenéry: **CloudKit, týmová zóna ve sdílené databázi**
+  (`CKShare` + `UICloudSharingController` pro pozvání trenérů). Klipy a rozbory
+  jako `CKAsset`. Celé zápasy se sdílí jen na vyžádání. Před implementací ověřit
+  aktuální limity velikosti `CKAsset` a kvóty a velká videa případně dělit.
+- Data zabírají místo v iCloudu trenérů, ne naše. Appka to uživateli ukazuje.
+- Export pro hráče: share sheet (`ShareLink` / `UIActivityViewController`)
+  s MP4. AirDrop funguje automaticky.
+
+## Vzhled UI: profi nástroj, ne „AI slop“
+
+Vzorem jsou profesionální video nástroje (Final Cut, LumaFusion, Hudl) a
+nativní iPadOS, ne generický SaaS dashboard.
+
+- **Video je hlavní.** Chrome (lišty, panely) je tenký, tmavý a neutrální. Video
+  zabírá co nejvíc plochy. Panely nástrojů jdou schovat.
+- **Tmavé téma jako výchozí** (téměř černá #0B0B0C a odstíny šedé). Barva odvádí
+  pozornost od videa.
+- **Jedna akcentní barva** na aktivní stav a hlavní akci: neutrální „volt“ (#D4FF3A, text na ní černý). Appka je pro všechny týmy, žádné klubové barvy ani logo. Červená je vyhrazená
+  pro nahrávání a živý režim, nikde jinde se nepoužívá. Barvy kreseb jsou
+  oddělené od barev UI.
+- **Typografie:** SF Pro, časy a timecode `.monospacedDigit()`, jasná hierarchie
+  přes velikost a váhu, ne přes barvy.
+- **Ikony:** jen SF Symbols, jedna váha. Žádné emoji v UI.
+- **Zakázáno:** fialovo-modré gradienty, glassmorphism všude, karty v kartách,
+  zbytečné stíny a glow, přehnaně zaoblené „bubliny“, uvítací obrazovky
+  „Welcome back 👋“, prázdné dashboardy s metrikami, dekorativní ilustrace,
+  animace pro efekt.
+- **Hustota:** spíš kompaktní a pracovní, ale dotykové cíle aspoň 44 pt. Na
+  střídačce aspoň 60 pt pro hlavní akce (klip, značky), aby se trefilo i v
+  rukavici nebo ve spěchu.
+- **Čitelnost v hale:** vysoký kontrast, bez šedého textu na šedém.
+- **Nativní vzory:** `NavigationSplitView`, systémové sheety, popovery a
+  kontextová menu, nic vlastního, kde systém umí totéž. Klávesové zkratky
+  pro iPad s klávesnicí.
+- Prázdné stavy: jedna věta a jedna akce, bez ilustrace.
+- Nové obrazovky se nejdřív navrhují (rozvržení a stavy) a teprve pak se kódují.
+  Jednotné styly jsou v `UI/` (barvy, rozestupy, typografie jako tokeny),
+  žádné magické hodnoty ve view.
+
+## Pořadí práce
+
+1. Kostra projektu (XcodeGen, navigace, lokalizace cs/en, SwiftData).
+2. Přehrávač: otevření videa z Fotek nebo Souborů, transport, timeline, frame
+   scrubber, krokování.
+3. Kresby: nástroje, styly, výběr, undo/redo, ukládání.
+4. Nahrání rozboru a export MP4.
+5. Živý režim: `VideoSource`, `SegmentWriter`, buffer, tlačítko klipu, značky
+   (nejdřív `FileVideoSource` + `CaptureVideoSource`).
+6. Sdílení přes CloudKit (týmová knihovna).
+7. IP kamera (RTSP).
+
+## Pravidla pro práci
+
+- Malé, ucelené kroky. Po každém kroku build a testy na iPad simulátoru.
+- Logika (čas a snímky, geometrie kreseb, index segmentů, výběr segmentů pro
+  klip) je v čistých typech bez UI a má unit testy.
+- Nic se nesmí ztratit: kresby, značky a segmenty se ukládají průběžně, ne
+  až při zavření.
+- Výkon na střídačce je priorita: klip musí jít přehrát do ~1 s po klepnutí.

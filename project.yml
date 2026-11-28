@@ -1,0 +1,61 @@
+name: Playmaker
+options:
+  bundleIdPrefix: app.playmaker
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""
+targets:
+  Playmaker:
+    type: application
+    platform: iOS
+    sources:
+      - path: Playmaker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.playmaker.Playmaker
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSCameraUsageDescription: "Playmaker records the match so you can replay the last seconds as a clip."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Playmaker records your voice when you record an analysis."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Playmaker opens match videos from your photo library."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Playmaker saves exported clips to your photo library."
+        INFOPLIST_KEY_CFBundleDisplayName: Playmaker
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: NO
+  PlaymakerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PlaymakerTests
+    dependencies:
+      - target: Playmaker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.playmaker.PlaymakerTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Playmaker:
+    build:
+      targets:
+        Playmaker: all
+        PlaymakerTests: [test]
+    test:
+      targets:
+        - PlaymakerTests
