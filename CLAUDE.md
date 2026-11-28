@@ -146,6 +146,24 @@ nativní iPadOS, ne generický SaaS dashboard.
   Jednotné styly jsou v `UI/` (barvy, rozestupy, typografie jako tokeny),
   žádné magické hodnoty ve view.
 
+### Týmy (implementace)
+- Tým je record zóna `team-<uuid>` v privátní databázi zakladatele, sdílená
+  přes zónový `CKShare` (`CKRecordNameZoneWideShare`). Pozvaní ji vidí ve
+  sdílené databázi a s oprávněním „může upravovat“ do ní přidávají videa.
+- Záznamy: `Team` (`name`) a `Video` (`title`, `kind`, `duration`,
+  `recordedAt`, `annotations` jako JSON, `video` a `thumbnail` jako `CKAsset`).
+  Klip se před nahráním vyexportuje bez překódování (passthrough).
+- `SharedVideo` (SwiftData) je lokální zrcadlo seznamu. Soubor videa se stáhne
+  až při prvním otevření. Kresby se při zavření rozboru nahrají zpět, a když
+  dva trenéři upraví totéž, vyhrává poslední zápis.
+- Pozvánky přes `UICloudSharingController`. Přijetí řeší `SceneDelegate`
+  (`CKSharingSupported` v Info.plist).
+- Tým: `UV56DGQ2BR`, kontejner `iCloud.app.playmaker.Playmaker`. Kontejner
+  se zaregistruje při prvním podepsaném buildu na zařízení a **nedá se
+  smazat ani přejmenovat**.
+- Před vydáním do App Store je potřeba v CloudKit Console nasadit schéma
+  z Development do Production.
+
 ## Pořadí práce
 
 1. ✅ Kostra projektu (XcodeGen, navigace, lokalizace cs/en, SwiftData).
@@ -155,7 +173,7 @@ nativní iPadOS, ne generický SaaS dashboard.
 4. Nahrání rozboru a export MP4.
 5. ✅ Živý režim: `VideoSource`, `SegmentWriter`, tlačítko klipu, značky
    (`FileVideoSource` + `CaptureVideoSource`).
-6. Sdílení přes CloudKit (týmová knihovna).
+6. ✅ Sdílení přes CloudKit (týmy). Ověřit na dvou zařízeních se dvěma Apple ID.
 7. IP kamera (RTSP).
 
 ## Zjištěno při stavbě (neměnit bez důvodu)
@@ -170,6 +188,9 @@ nativní iPadOS, ne generický SaaS dashboard.
   `buffer.sampleAttachments[0][.displayImmediately] = true` a žádný
   `controlTimebase`. Jinak zůstane černý.
 - Snímky z `AVAssetReader` musí být IOSurface (`kCVPixelBufferIOSurfacePropertiesKey`).
+- **SwiftData musí mít `cloudKitDatabase: .none`.** S iCloud oprávněním by
+  SwiftData sama začala lokální knihovnu zrcadlit do CloudKitu, a protože
+  schéma to nesplňuje, databáze se vůbec nenačte. Sdílení řeší `TeamStore`.
 - `Binding(set: metoda)` s odkazem na metodu shodí Swift 6.2 kompilátor
   (IRGen crash). Je potřeba použít closure `{ metoda($0) }`.
 
@@ -177,6 +198,7 @@ nativní iPadOS, ne generický SaaS dashboard.
 
 Launch argumenty (`xcrun simctl launch <sim> app.playmaker.Playmaker …`):
 - `-seedVideo <cesta>`: jednou naimportuje video, je to i zdroj pro živý režim
+- `-seedCount <n>`: naimportuje seed video n× (test velké knihovny)
 - `-openFirst YES`: otevře nejnovější zápas v rozboru
 - `-startLive YES`: spustí živý režim se seed videem jako kamerou
 - `-autoClipAfter <s>`: po N s udělá značku a klip a otevře ho

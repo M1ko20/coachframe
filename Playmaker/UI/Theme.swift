@@ -21,6 +21,8 @@ enum Theme {
         static let accent = Color(red: 0.831, green: 1.0, blue: 0.227)
         /// Text and icons placed on the accent.
         static let onAccent = Color.black
+        /// Warnings that need attention (heat, storage, failed upload).
+        static let warning = Color(red: 1.0, green: 0.78, blue: 0.16)
         /// Reserved for recording and the live mode. Nothing else is red.
         static let recording = Color(red: 1.0, green: 0.231, blue: 0.188)
     }

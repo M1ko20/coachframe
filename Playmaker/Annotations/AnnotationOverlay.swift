@@ -39,7 +39,9 @@ struct AnnotationOverlay: View {
             .contentShape(Rectangle())
             .gesture(drawGesture(space: space))
             .simultaneousGesture(
-                SpatialTapGesture(count: 2).onEnded { value in editText(at: value.location, space: space) }
+                SpatialTapGesture(count: 2).onEnded { value in editText(at: value.location, space: space) },
+                // Only where a double tap cannot also be two dots of a drawing.
+                including: tools.tool == .select || tools.tool == .text ? .all : .subviews
             )
         }
         .alert(textPrompt?.editing == nil ? "Add text" : "Edit text",

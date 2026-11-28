@@ -96,6 +96,12 @@ protocol Analyzable: AnyObject {
     var annotationsData: Data? { get set }
     /// Marker times relative to the start of `playWindow`.
     var markerTimes: [Double] { get }
+    /// Called when the workspace closes (e.g. to upload edited drawings).
+    func workspaceDidClose()
+}
+
+extension Analyzable {
+    func workspaceDidClose() {}
 }
 
 extension Match: Analyzable {

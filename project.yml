@@ -10,13 +10,25 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     SWIFT_STRICT_CONCURRENCY: complete
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: UV56DGQ2BR
+    CODE_SIGN_STYLE: Automatic
 targets:
   Playmaker:
     type: application
     platform: iOS
     sources:
       - path: Playmaker
+    entitlements:
+      path: Playmaker/Playmaker.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.app.playmaker.Playmaker
+        com.apple.developer.icloud-services:
+          - CloudKit
+    info:
+      path: Playmaker/Info.plist
+      properties:
+        CKSharingSupported: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.playmaker.Playmaker

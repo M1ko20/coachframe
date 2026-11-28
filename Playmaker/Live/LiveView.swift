@@ -214,7 +214,7 @@ struct LiveView: View {
         case .recording:
             HStack(spacing: Theme.Space.s) {
                 Circle().fill(Theme.Palette.recording).frame(width: 10, height: 10)
-                Text(FrameMath.timecode(session.flushedDuration))
+                Text(FrameMath.timecode(session.elapsed))
                     .font(Theme.Font.timecode)
                     .foregroundStyle(Theme.Palette.textPrimary)
                 Text(session.sourceName)
@@ -252,7 +252,7 @@ struct LiveView: View {
             .foregroundStyle(.black)
             .padding(.horizontal, Theme.Space.m)
             .padding(.vertical, Theme.Space.s)
-            .background(Color.yellow, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+            .background(Theme.Palette.warning, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
     }
 
     // MARK: Bench panel

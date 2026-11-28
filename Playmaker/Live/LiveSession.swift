@@ -19,6 +19,8 @@ final class LiveSession: Identifiable {
     private(set) var state: State = .starting
     /// Recording time of the newest fragment on disk.
     private(set) var flushedDuration: Double = 0
+    /// Recording time of the live picture, for the clock in the top bar.
+    private(set) var elapsed: Double = 0
     private(set) var clips: [Clip] = []
     private(set) var lastMarker: (kind: MarkerKind, time: Double)?
     private(set) var thermalState: ProcessInfo.ThermalState = .nominal
@@ -68,7 +70,7 @@ final class LiveSession: Identifiable {
             return
         }
         UIApplication.shared.isIdleTimerDisabled = true
-        statusTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        statusTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshStatus() }
         }
         refreshStatus()
@@ -158,6 +160,7 @@ final class LiveSession: Identifiable {
     }
 
     private func refreshStatus() {
+        elapsed = currentRecordingTime ?? flushedDuration
         thermalState = ProcessInfo.processInfo.thermalState
         let values = try? MediaStore.root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         freeSpaceBytes = values?.volumeAvailableCapacityForImportantUsage

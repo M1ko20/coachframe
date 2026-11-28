@@ -3,137 +3,6 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum LibrarySection: String, Hashable, CaseIterable {
-    case matches, clips
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .matches: "Matches"
-        case .clips: "Clips"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .matches: "film.stack"
-        case .clips: "scissors"
-        }
-    }
-}
-
-/// What the workspace has open.
-enum OpenItem: Identifiable {
-    case match(Match)
-    case clip(Clip)
-
-    var id: PersistentIdentifier {
-        switch self {
-        case .match(let match): match.persistentModelID
-        case .clip(let clip): clip.persistentModelID
-        }
-    }
-
-    var analyzable: any Analyzable {
-        switch self {
-        case .match(let match): match
-        case .clip(let clip): clip
-        }
-    }
-}
-
-struct RootView: View {
-    @State private var section: LibrarySection? = .matches
-    @State private var open: OpenItem?
-    @State private var showsLiveSetup = false
-    @State private var live: LiveSession?
-
-    var body: some View {
-        NavigationSplitView {
-            List(LibrarySection.allCases, id: \.self, selection: $section) { item in
-                Label(item.title, systemImage: item.systemImage)
-                    .font(Theme.Font.body)
-            }
-            .navigationTitle("Playmaker")
-            .scrollContentBackground(.hidden)
-            .background(Theme.Palette.chrome)
-            .safeAreaInset(edge: .bottom) {
-                Button { showsLiveSetup = true } label: {
-                    HStack(spacing: Theme.Space.s) {
-                        Circle().fill(Theme.Palette.recording).frame(width: 10, height: 10)
-                        Text("Record a match").font(Theme.Font.label)
-                        Spacer()
-                    }
-                    .padding(.horizontal, Theme.Space.l)
-                    .frame(maxWidth: .infinity, minHeight: Theme.Size.benchTouch)
-                    .foregroundStyle(Theme.Palette.textPrimary)
-                    .background(Theme.Palette.control, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .padding(Theme.Space.l)
-            }
-        } detail: {
-            NavigationStack {
-                switch section ?? .matches {
-                case .matches: MatchGrid(open: $open)
-                case .clips: ClipGrid(open: $open)
-                }
-            }
-        }
-        .fullScreenCover(item: $open) { item in
-            AnalysisWorkspace(item: item.analyzable) { open = nil }
-        }
-        .sheet(isPresented: $showsLiveSetup) {
-            LiveSetupView { source, title in
-                showsLiveSetup = false
-                live = LiveSession(source: source, title: title, context: context)
-            } onCancel: {
-                showsLiveSetup = false
-            }
-        }
-        .fullScreenCover(item: $live) { session in
-            LiveView(session: session) { live = nil }
-        }
-        #if DEBUG
-        .task {
-            await DebugSeed.run(context: context) { open = $0 }
-            if UserDefaults.standard.bool(forKey: "startLive"), let path = UserDefaults.standard.string(forKey: "seedVideo") {
-                live = LiveSession(source: FileVideoSource(url: URL(filePath: path)), title: "Debug live", context: context)
-            }
-        }
-        #endif
-    }
-
-    @Environment(\.modelContext) private var context
-}
-
-#if DEBUG
-/// Development helpers driven by launch arguments (simulator screenshots, UI checks):
-/// `-seedVideo <path>` imports a video once, `-openFirst YES` opens the newest match,
-/// `-startLive YES` starts the live mode with the seed video as the camera.
-enum DebugSeed {
-    static func run(context: ModelContext, open: (OpenItem) -> Void) async {
-        let defaults = UserDefaults.standard
-        if let path = defaults.string(forKey: "seedVideo"),
-           (try? context.fetchCount(FetchDescriptor<Match>())) == 0 {
-            let source = URL(filePath: path)
-            if let relative = try? MediaStore.importVideo(from: source) {
-                let stored = MediaStore.url(for: relative)
-                let duration = await MediaStore.duration(of: stored)
-                let match = Match(title: "Sample match", videoPath: relative, duration: duration, source: .imported)
-                match.thumbnailPath = await MediaStore.makeThumbnail(for: stored)
-                context.insert(match)
-                try? context.save()
-            }
-        }
-        if defaults.bool(forKey: "openFirst") {
-            var descriptor = FetchDescriptor<Match>(sortBy: [SortDescriptor(\.date, order: .reverse)])
-            descriptor.fetchLimit = 1
-            if let match = try? context.fetch(descriptor).first { open(.match(match)) }
-        }
-    }
-}
-#endif
-
 // MARK: Matches
 
 struct MatchGrid: View {
@@ -141,38 +10,52 @@ struct MatchGrid: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Match.date, order: .reverse) private var matches: [Match]
 
+    @State private var search = ""
     @State private var photoSelection: PhotosPickerItem?
     @State private var showsFileImporter = false
     @State private var importing = false
     @State private var importError: String?
+    @State private var renaming: Match?
+    @State private var newTitle = ""
+
+    private var filtered: [Match] {
+        guard !search.isEmpty else { return matches }
+        return matches.filter { $0.title.localizedStandardContains(search) }
+    }
 
     var body: some View {
         Group {
             if matches.isEmpty && !importing {
-                EmptyLibrary(message: "Import a match video to start.") { importMenu }
+                EmptyLibrary(message: "Import a match video or record one live.") { importMenu }
             } else {
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 240, maximum: 360), spacing: Theme.Space.l)],
-                              spacing: Theme.Space.xl) {
-                        ForEach(matches) { match in
-                            Button { open = .match(match) } label: {
-                                VideoTile(title: match.title, thumbnailPath: match.thumbnailPath,
-                                          duration: match.duration, date: match.date)
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                Button(role: .destructive) { delete(match) } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
+                VideoGrid(items: filtered) { match in
+                    Button { open = .match(match) } label: {
+                        VideoTile(
+                            title: match.title,
+                            thumbnailURL: match.thumbnailPath.map(MediaStore.url(for:)),
+                            duration: match.duration,
+                            subtitle: subtitle(for: match)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        ShareToTeamMenu(item: match)
+                        Button {
+                            newTitle = match.title
+                            renaming = match
+                        } label: {
+                            Label("Rename", systemImage: "pencil")
+                        }
+                        Button(role: .destructive) { delete(match) } label: {
+                            Label("Delete", systemImage: "trash")
                         }
                     }
-                    .padding(Theme.Space.xl)
                 }
             }
         }
         .background(Theme.Palette.stage)
         .navigationTitle("Matches")
+        .searchable(text: $search, prompt: Text("Search"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if importing { ProgressView() } else { importMenu }
@@ -183,14 +66,36 @@ struct MatchGrid: View {
             photoSelection = nil
             Task { await importFromPhotos(item) }
         }
-        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.movie, .mpeg4Movie, .quickTimeMovie]) { result in
-            if case .success(let url) = result { Task { await importFile(url, securityScoped: true) } }
+        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.movie, .mpeg4Movie, .quickTimeMovie],
+                      allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            Task {
+                for url in urls { await importFile(url, securityScoped: true) }
+            }
         }
         .alert("Import failed", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(importError ?? "")
         }
+        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newTitle)
+            Button("Cancel", role: .cancel) { renaming = nil }
+            Button("Save") {
+                let title = newTitle.trimmingCharacters(in: .whitespaces)
+                if let renaming, !title.isEmpty {
+                    renaming.title = title
+                    try? context.save()
+                }
+                renaming = nil
+            }
+        }
+    }
+
+    private func subtitle(for match: Match) -> String {
+        let date = match.date.formatted(date: .abbreviated, time: .omitted)
+        let clips = match.clips.count
+        return clips == 0 ? date : "\(date) · " + String(localized: "\(clips) clips")
     }
 
     private var importMenu: some View {
@@ -269,48 +174,112 @@ struct MovieFile: Transferable {
 
 struct ClipGrid: View {
     @Binding var open: OpenItem?
+    @Environment(\.modelContext) private var context
     @Query(sort: \Clip.createdAt, order: .reverse) private var clips: [Clip]
+    @State private var search = ""
+
+    private var filtered: [Clip] {
+        guard !search.isEmpty else { return clips }
+        return clips.filter {
+            $0.title.localizedStandardContains(search) || ($0.match?.title.localizedStandardContains(search) ?? false)
+        }
+    }
 
     var body: some View {
         Group {
             if clips.isEmpty {
                 EmptyLibrary(message: "Clips you make during a match appear here.") { EmptyView() }
             } else {
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 240, maximum: 360), spacing: Theme.Space.l)],
-                              spacing: Theme.Space.xl) {
-                        ForEach(clips) { clip in
-                            Button { open = .clip(clip) } label: {
-                                VideoTile(title: clip.title, thumbnailPath: clip.thumbnailPath ?? clip.match?.thumbnailPath,
-                                          duration: clip.duration, date: clip.createdAt)
-                            }
-                            .buttonStyle(.plain)
+                VideoGrid(items: filtered) { clip in
+                    Button { open = .clip(clip) } label: {
+                        VideoTile(
+                            title: clip.title,
+                            thumbnailURL: (clip.thumbnailPath ?? clip.match?.thumbnailPath).map(MediaStore.url(for:)),
+                            duration: clip.duration,
+                            subtitle: clip.match?.title ?? clip.createdAt.formatted(date: .abbreviated, time: .omitted)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        ShareToTeamMenu(item: clip)
+                        Button(role: .destructive) {
+                            MediaStore.remove(clip.videoPath)
+                            MediaStore.remove(clip.thumbnailPath)
+                            context.delete(clip)
+                            try? context.save()
+                        } label: {
+                            Label("Delete", systemImage: "trash")
                         }
                     }
-                    .padding(Theme.Space.xl)
                 }
             }
         }
         .background(Theme.Palette.stage)
         .navigationTitle("Clips")
+        .searchable(text: $search, prompt: Text("Search"))
     }
 }
 
 // MARK: Shared pieces
 
+/// "Share to team" submenu for a match or clip.
+struct ShareToTeamMenu: View {
+    let item: any Analyzable
+    @State private var store = TeamStore.shared
+
+    var body: some View {
+        if store.availability == .available {
+            Menu {
+                if store.teams.isEmpty {
+                    Text("Create a team first")
+                }
+                ForEach(store.teams) { team in
+                    Button(team.name) {
+                        if let source = TeamStore.UploadSource(item) { store.upload(source, to: team) }
+                    }
+                }
+            } label: {
+                Label("Share to team", systemImage: "person.2")
+            }
+        }
+    }
+}
+
+/// Lazy adaptive grid: only visible tiles exist, so it scales to large libraries.
+struct VideoGrid<Item: Identifiable, Tile: View>: View {
+    let items: [Item]
+    @ViewBuilder let tile: (Item) -> Tile
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240, maximum: 360), spacing: Theme.Space.l)],
+                      alignment: .leading, spacing: Theme.Space.xl) {
+                ForEach(items) { tile($0) }
+            }
+            .padding(Theme.Space.xl)
+        }
+        .scrollDismissesKeyboard(.immediately)
+    }
+}
+
 struct VideoTile: View {
     let title: String
-    let thumbnailPath: String?
+    let thumbnailURL: URL?
     let duration: Double
-    let date: Date
+    let subtitle: String
+    /// Set while the video is being downloaded.
+    var progress: Double?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Color.black
+            ThumbnailImage(url: thumbnailURL)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay {
-                    if let thumbnailPath, let image = UIImage(contentsOfFile: MediaStore.url(for: thumbnailPath).path) {
-                        Image(uiImage: image).resizable().scaledToFill()
+                    if progress != nil {
+                        ZStack {
+                            Color.black.opacity(0.55)
+                            ProgressView().tint(.white)
+                        }
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -328,9 +297,10 @@ struct VideoTile: View {
                     .font(Theme.Font.label)
                     .foregroundStyle(Theme.Palette.textPrimary)
                     .lineLimit(1)
-                Text(date, format: .dateTime.day().month().year())
+                Text(subtitle)
                     .font(Theme.Font.caption)
                     .foregroundStyle(Theme.Palette.textSecondary)
+                    .lineLimit(1)
             }
         }
         .contentShape(Rectangle())
@@ -346,9 +316,11 @@ struct EmptyLibrary<Action: View>: View {
             Text(message)
                 .font(Theme.Font.body)
                 .foregroundStyle(Theme.Palette.textSecondary)
+                .multilineTextAlignment(.center)
             action()
                 .buttonStyle(PrimaryButtonStyle())
         }
+        .padding(Theme.Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

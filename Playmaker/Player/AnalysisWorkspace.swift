@@ -123,6 +123,7 @@ struct AnalysisWorkspace: View {
 
     private func close() {
         controller.tearDown()
+        item.workspaceDidClose()
         onClose()
     }
 }

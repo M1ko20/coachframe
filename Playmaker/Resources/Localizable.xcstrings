@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy: %lld"
+          }
+        }
+      }
+    },
     "%lld s": {
       "localizations": {
         "cs": {
@@ -17,6 +27,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přidat text"
+          }
+        }
+      }
+    },
+    "All videos in the team are deleted from iCloud.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechna videa týmu se smažou z iCloudu."
           }
         }
       }
@@ -191,6 +211,26 @@
         }
       }
     },
+    "Create": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvořit"
+          }
+        }
+      }
+    },
+    "Create a team first": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vytvořte tým"
+          }
+        }
+      }
+    },
     "Cyan": {
       "localizations": {
         "cs": {
@@ -217,6 +257,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smazat kresbu"
+          }
+        }
+      }
+    },
+    "Delete for everyone": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat pro všechny"
+          }
+        }
+      }
+    },
+    "Delete team": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat tým"
+          }
+        }
+      }
+    },
+    "Delete the team for everyone?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat tým pro všechny?"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zavřít"
           }
         }
       }
@@ -361,6 +441,16 @@
         }
       }
     },
+    "Import a match video or record one live.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naimportujte video zápasu, nebo nahrajte zápas živě."
+          }
+        }
+      }
+    },
     "Import a match video to start.": {
       "localizations": {
         "cs": {
@@ -381,6 +471,16 @@
         }
       }
     },
+    "Invite coaches": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozvat trenéry"
+          }
+        }
+      }
+    },
     "Keep recording": {
       "localizations": {
         "cs": {
@@ -397,6 +497,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Posledních %lld s"
+          }
+        }
+      }
+    },
+    "Leave team": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opustit tým"
+          }
+        }
+      }
+    },
+    "Leave the team?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opustit tým?"
+          }
+        }
+      }
+    },
+    "Library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knihovna"
           }
         }
       }
@@ -461,6 +591,36 @@
         }
       }
     },
+    "More": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Název"
+          }
+        }
+      }
+    },
+    "New team": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nový tým"
+          }
+        }
+      }
+    },
     "Next frame": {
       "localizations": {
         "cs": {
@@ -497,6 +657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zatím žádné klipy."
+          }
+        }
+      }
+    },
+    "No internet connection. Try again when you are online.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chybí připojení k internetu. Zkuste to znovu, až budete online."
           }
         }
       }
@@ -631,6 +801,16 @@
         }
       }
     },
+    "Rename": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přejmenovat"
+          }
+        }
+      }
+    },
     "Replay": {
       "localizations": {
         "cs": {
@@ -651,6 +831,16 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit"
+          }
+        }
+      }
+    },
     "Saving…": {
       "localizations": {
         "cs": {
@@ -661,12 +851,52 @@
         }
       }
     },
+    "Search": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledat"
+          }
+        }
+      }
+    },
     "Select": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Výběr"
+          }
+        }
+      }
+    },
+    "Share a match or clip to this team from the library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zápas nebo klip do týmu nasdílíte z knihovny."
+          }
+        }
+      }
+    },
+    "Share to team": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílet do týmu"
+          }
+        }
+      }
+    },
+    "Sharing to %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílím do týmu %@"
           }
         }
       }
@@ -687,6 +917,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zobrazit krokování snímků"
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in Settings to share videos with other coaches.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro sdílení videí s dalšími trenéry se přihlaste do iCloudu v Nastavení."
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in Settings to use teams.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro týmy se přihlaste do iCloudu v Nastavení."
           }
         }
       }
@@ -761,6 +1011,36 @@
         }
       }
     },
+    "Team": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tým"
+          }
+        }
+      }
+    },
+    "Team name": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Název týmu"
+          }
+        }
+      }
+    },
+    "Teams": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Týmy"
+          }
+        }
+      }
+    },
     "Text": {
       "localizations": {
         "cs": {
@@ -801,12 +1081,42 @@
         }
       }
     },
+    "The team owner's iCloud storage is full.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakladateli týmu došlo místo v iCloudu."
+          }
+        }
+      }
+    },
+    "The video is too large to share. Share a shorter clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video je na sdílení moc velké. Nasdílejte kratší klip."
+          }
+        }
+      }
+    },
     "Thickness": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Tloušťka"
+          }
+        }
+      }
+    },
+    "This team is no longer available.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento tým už není dostupný."
           }
         }
       }
@@ -841,6 +1151,26 @@
         }
       }
     },
+    "Videos in the team use the iCloud storage of whoever creates it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videa týmu zabírají místo v iCloudu toho, kdo tým založí."
+          }
+        }
+      }
+    },
+    "Videos stay in the team for the other coaches.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videa zůstanou v týmu ostatním trenérům."
+          }
+        }
+      }
+    },
     "White": {
       "localizations": {
         "cs": {
@@ -857,6 +1187,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Žlutá"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vy"
+          }
+        }
+      }
+    },
+    "You do not have permission to change this team.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K úpravám tohoto týmu nemáte oprávnění."
+          }
+        }
+      }
+    },
+    "iCloud": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud"
+          }
+        }
+      }
+    },
+    "iCloud is not available right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud teď není dostupný."
           }
         }
       }
