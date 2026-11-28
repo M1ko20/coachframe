@@ -1,0 +1,409 @@
+import AVFoundation
+import SwiftData
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Choosing the camera and naming the match before recording starts.
+struct LiveSetupView: View {
+    let onStart: (any VideoSource, String) -> Void
+    let onCancel: () -> Void
+
+    @State private var title = ""
+    @State private var cameras = CaptureVideoSource.availableCameras()
+    @State private var selection: SourceChoice?
+    @State private var testFile: URL?
+    @State private var showsFileImporter = false
+
+    enum SourceChoice: Hashable {
+        case camera(CaptureVideoSource.Camera)
+        case file
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Opponent or name", text: $title)
+                        .font(Theme.Font.body)
+                } header: {
+                    Text("Match")
+                }
+                Section {
+                    ForEach(cameras) { camera in
+                        choiceRow(.camera(camera), title: Text(verbatim: camera.name),
+                                  detail: camera.isExternal ? Text("USB-C camera") : Text("Built-in camera"),
+                                  systemImage: camera.isExternal ? "web.camera" : "camera")
+                    }
+                    choiceRow(.file, title: Text("Video file as camera"),
+                              detail: Text(testFile?.lastPathComponent ?? String(localized: "For trying the live mode without a camera")),
+                              systemImage: "film")
+                } header: {
+                    Text("Source")
+                } footer: {
+                    if cameras.isEmpty {
+                        Text("No camera found. Connect a USB-C camera or use a video file.")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.Palette.chrome)
+            .navigationTitle("Record a match")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Start", action: start).disabled(!canStart)
+                }
+            }
+            .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.movie]) { result in
+                guard case .success(let url) = result else { return }
+                // Copy it: the live source reads it for as long as recording lasts.
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let copy = FileManager.default.temporaryDirectory.appending(path: url.lastPathComponent)
+                try? FileManager.default.removeItem(at: copy)
+                if (try? FileManager.default.copyItem(at: url, to: copy)) != nil {
+                    testFile = copy
+                    selection = .file
+                }
+            }
+            .onAppear {
+                if selection == nil, let first = cameras.first { selection = .camera(first) }
+                #if DEBUG
+                if let path = UserDefaults.standard.string(forKey: "seedVideo") {
+                    testFile = URL(filePath: path)
+                    if cameras.isEmpty { selection = .file }
+                }
+                #endif
+            }
+        }
+    }
+
+    private var canStart: Bool {
+        switch selection {
+        case .camera: true
+        case .file: testFile != nil
+        case nil: false
+        }
+    }
+
+    private func choiceRow(_ choice: SourceChoice, title: Text, detail: Text, systemImage: String) -> some View {
+        Button {
+            selection = choice
+            if choice == .file, testFile == nil { showsFileImporter = true }
+        } label: {
+            HStack(spacing: Theme.Space.m) {
+                Image(systemName: systemImage)
+                    .frame(width: 28)
+                    .foregroundStyle(Theme.Palette.textSecondary)
+                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    title.font(Theme.Font.body).foregroundStyle(Theme.Palette.textPrimary)
+                    detail.font(Theme.Font.caption).foregroundStyle(Theme.Palette.textSecondary)
+                }
+                Spacer()
+                if selection == choice {
+                    Image(systemName: "checkmark").foregroundStyle(Theme.Palette.accent)
+                }
+            }
+            .frame(minHeight: Theme.Size.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func start() {
+        let name = title.trimmingCharacters(in: .whitespaces)
+        let matchTitle = name.isEmpty
+            ? Date.now.formatted(date: .abbreviated, time: .shortened)
+            : name
+        switch selection {
+        case .camera(let camera): onStart(CaptureVideoSource(camera: camera), matchTitle)
+        case .file: if let testFile { onStart(FileVideoSource(url: testFile), matchTitle) }
+        case nil: break
+        }
+    }
+}
+
+/// The bench screen: live picture, one big clip button, quick markers and the
+/// clips made so far. Recording never stops while a clip is open.
+struct LiveView: View {
+    let session: LiveSession
+    let onClose: () -> Void
+
+    @State private var openClip: Clip?
+    @State private var makingClip = false
+    @State private var confirmsFinish = false
+    @State private var markerFlash: MarkerKind?
+
+    var body: some View {
+        @Bindable var session = session
+        VStack(spacing: 0) {
+            topBar
+            HStack(spacing: 0) {
+                LivePreview(layer: session.preview)
+                    .overlay(alignment: .topLeading) { statusWarnings.padding(Theme.Space.m) }
+                Rectangle().fill(Theme.Palette.separator).frame(width: 1)
+                benchPanel
+                    .frame(width: 320)
+                    .background(Theme.Palette.chrome)
+            }
+        }
+        .background(Theme.Palette.stage)
+        .preferredColorScheme(.dark)
+        .persistentSystemOverlays(.hidden)
+        .task {
+            await session.start()
+            #if DEBUG
+            // `-autoClipAfter <seconds>`: make and open a clip automatically (simulator checks).
+            let delay = UserDefaults.standard.double(forKey: "autoClipAfter")
+            if delay > 0 {
+                try? await Task.sleep(for: .seconds(delay))
+                session.addMarker(.chance)
+                if let clip = await session.makeClip() { openClip = clip }
+            }
+            #endif
+        }
+        .fullScreenCover(item: $openClip) { clip in
+            AnalysisWorkspace(item: clip) { openClip = nil }
+        }
+        .confirmationDialog("Stop recording?", isPresented: $confirmsFinish, titleVisibility: .visible) {
+            Button("Stop and save", role: .destructive) {
+                Task {
+                    await session.finish()
+                    onClose()
+                }
+            }
+            Button("Keep recording", role: .cancel) {}
+        } message: {
+            Text("The match and all clips are saved in the library.")
+        }
+    }
+
+    // MARK: Top bar
+
+    private var topBar: some View {
+        HStack(spacing: Theme.Space.m) {
+            Button { confirmsFinish = true } label: {
+                Text("Stop").font(Theme.Font.label)
+            }
+            .buttonStyle(PrimaryButtonStyle(tint: Theme.Palette.control, foreground: Theme.Palette.textPrimary))
+            .disabled(session.state == .finishing)
+
+            Text(session.match.title)
+                .font(Theme.Font.label)
+                .foregroundStyle(Theme.Palette.textPrimary)
+                .lineLimit(1)
+
+            Spacer()
+
+            recordingIndicator
+        }
+        .padding(.horizontal, Theme.Space.m)
+        .frame(height: Theme.Size.barHeight)
+        .background(Theme.Palette.chrome)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.Palette.separator).frame(height: 1) }
+    }
+
+    @ViewBuilder
+    private var recordingIndicator: some View {
+        switch session.state {
+        case .starting:
+            ProgressView().controlSize(.small)
+        case .recording:
+            HStack(spacing: Theme.Space.s) {
+                Circle().fill(Theme.Palette.recording).frame(width: 10, height: 10)
+                Text(FrameMath.timecode(session.flushedDuration))
+                    .font(Theme.Font.timecode)
+                    .foregroundStyle(Theme.Palette.textPrimary)
+                Text(session.sourceName)
+                    .font(Theme.Font.caption)
+                    .foregroundStyle(Theme.Palette.textSecondary)
+            }
+        case .finishing:
+            Text("Saving…").font(Theme.Font.caption).foregroundStyle(Theme.Palette.textSecondary)
+        case .finished:
+            EmptyView()
+        case .failed(let message):
+            Label(message, systemImage: "exclamationmark.triangle.fill")
+                .font(Theme.Font.caption)
+                .foregroundStyle(Theme.Palette.recording)
+                .lineLimit(2)
+        }
+    }
+
+    @ViewBuilder
+    private var statusWarnings: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            if session.thermalState == .serious || session.thermalState == .critical {
+                warning("The iPad is hot. Keep it out of direct light.", systemImage: "thermometer.high")
+            }
+            if let free = session.freeSpaceBytes, free < 2_000_000_000 {
+                warning("Storage almost full: \(ByteCountFormatter.string(fromByteCount: free, countStyle: .file)) left.",
+                        systemImage: "internaldrive")
+            }
+        }
+    }
+
+    private func warning(_ text: LocalizedStringKey, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(Theme.Font.label)
+            .foregroundStyle(.black)
+            .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, Theme.Space.s)
+            .background(Color.yellow, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+    }
+
+    // MARK: Bench panel
+
+    private var benchPanel: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
+            clipButton
+            lengthPicker
+            Text("Markers")
+                .font(Theme.Font.caption)
+                .foregroundStyle(Theme.Palette.textSecondary)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible(), spacing: Theme.Space.s)],
+                      spacing: Theme.Space.s) {
+                ForEach(MarkerKind.allCases, id: \.self) { kind in
+                    markerButton(kind)
+                }
+            }
+            Text("Clips")
+                .font(Theme.Font.caption)
+                .foregroundStyle(Theme.Palette.textSecondary)
+                .padding(.top, Theme.Space.s)
+            clipList
+        }
+        .padding(Theme.Space.l)
+        .disabled(session.state != .recording)
+    }
+
+    private var clipButton: some View {
+        Button {
+            guard !makingClip else { return }
+            makingClip = true
+            Task {
+                if let clip = await session.makeClip() { openClip = clip }
+                makingClip = false
+            }
+        } label: {
+            HStack(spacing: Theme.Space.m) {
+                if makingClip {
+                    ProgressView().tint(Theme.Palette.onAccent)
+                } else {
+                    Image(systemName: "gobackward")
+                        .font(.system(size: 24, weight: .semibold))
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Replay").font(.system(size: 22, weight: .bold))
+                    Text("Last \(session.clipLength.rawValue) s").font(Theme.Font.label)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, Theme.Space.l)
+            .frame(maxWidth: .infinity, minHeight: 88)
+            .foregroundStyle(Theme.Palette.onAccent)
+            .background(Theme.Palette.accent, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.return, modifiers: [])
+        .accessibilityLabel(Text("Replay the last \(session.clipLength.rawValue) seconds"))
+    }
+
+    private var lengthPicker: some View {
+        @Bindable var session = session
+        return Picker("Clip length", selection: $session.clipLength) {
+            ForEach(ClipLength.allCases, id: \.self) { length in
+                Text("\(length.rawValue) s").tag(length)
+            }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+    }
+
+    private func markerButton(_ kind: MarkerKind) -> some View {
+        Button {
+            session.addMarker(kind)
+            markerFlash = kind
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                if markerFlash == kind { markerFlash = nil }
+            }
+        } label: {
+            HStack(spacing: Theme.Space.s) {
+                Image(systemName: markerFlash == kind ? "checkmark" : kind.systemImage)
+                    .frame(width: 20)
+                Text(kind.label)
+                    .font(Theme.Font.label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.Space.m)
+            .frame(maxWidth: .infinity, minHeight: Theme.Size.benchTouch)
+            .foregroundStyle(markerFlash == kind ? Theme.Palette.onAccent : Theme.Palette.textPrimary)
+            .background(markerFlash == kind ? Theme.Palette.accent : Theme.Palette.control,
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var clipList: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                if session.clips.isEmpty {
+                    Text("No clips yet.")
+                        .font(Theme.Font.caption)
+                        .foregroundStyle(Theme.Palette.textTertiary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                ForEach(session.clips) { clip in
+                    Button { openClip = clip } label: {
+                        HStack {
+                            Image(systemName: "play.fill").font(.system(size: 12))
+                            Text(clip.title).font(Theme.Font.body)
+                            Spacer()
+                            Text(FrameMath.timecode(clip.duration))
+                                .font(Theme.Font.timecodeSmall)
+                                .foregroundStyle(Theme.Palette.textSecondary)
+                        }
+                        .foregroundStyle(Theme.Palette.textPrimary)
+                        .frame(minHeight: Theme.Size.touch)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Rectangle().fill(Theme.Palette.separator).frame(height: 1)
+                }
+            }
+        }
+    }
+}
+
+/// Hosts the sample-buffer layer the live frames are drawn into.
+struct LivePreview: UIViewRepresentable {
+    let layer: AVSampleBufferDisplayLayer
+
+    func makeUIView(context: Context) -> LivePreviewView {
+        let view = LivePreviewView()
+        view.backgroundColor = .black
+        view.layer.addSublayer(layer)
+        view.hosted = layer
+        return view
+    }
+
+    func updateUIView(_ view: LivePreviewView, context: Context) {}
+}
+
+final class LivePreviewView: UIView {
+    var hosted: CALayer?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        hosted?.frame = bounds
+        CATransaction.commit()
+    }
+}

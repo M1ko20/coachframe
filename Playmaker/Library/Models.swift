@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// Where a video came from.
-nonisolated enum VideoSource: String, Codable, Sendable {
+nonisolated enum MatchOrigin: String, Codable, Sendable {
     case imported
     case live
 }
@@ -18,13 +18,16 @@ final class Match {
     var videoPath: String = ""
     var thumbnailPath: String?
     var duration: Double = 0
-    var sourceRaw: String = VideoSource.imported.rawValue
+    var sourceRaw: String = MatchOrigin.imported.rawValue
     var annotationsData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \Clip.match)
     var clips: [Clip] = []
 
-    init(title: String, videoPath: String, duration: Double, source: VideoSource, date: Date = .now) {
+    @Relationship(deleteRule: .cascade, inverse: \Marker.match)
+    var markers: [Marker] = []
+
+    init(title: String, videoPath: String, duration: Double, source: MatchOrigin, date: Date = .now) {
         self.title = title
         self.videoPath = videoPath
         self.duration = duration
@@ -32,7 +35,7 @@ final class Match {
         self.date = date
     }
 
-    var source: VideoSource { VideoSource(rawValue: sourceRaw) ?? .imported }
+    var source: MatchOrigin { MatchOrigin(rawValue: sourceRaw) ?? .imported }
 }
 
 /// A part of a match: a time window into the match file, or a file of its own.
@@ -61,6 +64,29 @@ final class Clip {
     var duration: Double { max(0, end - start) }
 }
 
+/// A moment tagged during the match (goal, chance, mistake…).
+@Model
+final class Marker {
+    var id: UUID = UUID()
+    var match: Match?
+    /// Seconds in the match recording.
+    var time: Double = 0
+    var kindRaw: String = MarkerKind.chance.rawValue
+    var createdAt: Date = Date.now
+
+    init(match: Match?, time: Double, kind: MarkerKind) {
+        self.match = match
+        self.time = time
+        self.kindRaw = kind.rawValue
+    }
+
+    var kind: MarkerKind { MarkerKind(rawValue: kindRaw) ?? .chance }
+}
+
+nonisolated enum MarkerKind: String, CaseIterable, Codable, Sendable {
+    case goalFor, goalAgainst, chance, mistake, powerPlay, penaltyKill
+}
+
 /// Anything the analysis workspace can open.
 protocol Analyzable: AnyObject {
     var displayTitle: String { get }
@@ -68,12 +94,15 @@ protocol Analyzable: AnyObject {
     /// Playable part of the file, or `nil` for all of it.
     var playWindow: ClosedRange<Double>? { get }
     var annotationsData: Data? { get set }
+    /// Marker times relative to the start of `playWindow`.
+    var markerTimes: [Double] { get }
 }
 
 extension Match: Analyzable {
     var displayTitle: String { title }
     var mediaURL: URL? { videoPath.isEmpty ? nil : MediaStore.url(for: videoPath) }
     var playWindow: ClosedRange<Double>? { nil }
+    var markerTimes: [Double] { markers.map(\.time).sorted() }
 }
 
 extension Clip: Analyzable {
@@ -83,6 +112,10 @@ extension Clip: Analyzable {
         return match?.mediaURL
     }
     var playWindow: ClosedRange<Double>? { videoPath == nil && end > start ? start...end : nil }
+    var markerTimes: [Double] {
+        guard let match, videoPath == nil else { return [] }
+        return match.markers.map(\.time).filter { $0 >= start && $0 <= end }.map { $0 - start }.sorted()
+    }
 }
 
 nonisolated enum AnnotationCoding {

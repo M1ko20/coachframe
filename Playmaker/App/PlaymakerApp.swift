@@ -9,6 +9,6 @@ struct PlaymakerApp: App {
                 .tint(Theme.Palette.accent)
                 .preferredColorScheme(.dark)
         }
-        .modelContainer(for: [Match.self, Clip.self])
+        .modelContainer(for: [Match.self, Clip.self, Marker.self])
     }
 }

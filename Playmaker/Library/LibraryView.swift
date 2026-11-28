@@ -44,6 +44,8 @@ enum OpenItem: Identifiable {
 struct RootView: View {
     @State private var section: LibrarySection? = .matches
     @State private var open: OpenItem?
+    @State private var showsLiveSetup = false
+    @State private var live: LiveSession?
 
     var body: some View {
         NavigationSplitView {
@@ -54,6 +56,21 @@ struct RootView: View {
             .navigationTitle("Playmaker")
             .scrollContentBackground(.hidden)
             .background(Theme.Palette.chrome)
+            .safeAreaInset(edge: .bottom) {
+                Button { showsLiveSetup = true } label: {
+                    HStack(spacing: Theme.Space.s) {
+                        Circle().fill(Theme.Palette.recording).frame(width: 10, height: 10)
+                        Text("Record a match").font(Theme.Font.label)
+                        Spacer()
+                    }
+                    .padding(.horizontal, Theme.Space.l)
+                    .frame(maxWidth: .infinity, minHeight: Theme.Size.benchTouch)
+                    .foregroundStyle(Theme.Palette.textPrimary)
+                    .background(Theme.Palette.control, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(Theme.Space.l)
+            }
         } detail: {
             NavigationStack {
                 switch section ?? .matches {
@@ -65,8 +82,24 @@ struct RootView: View {
         .fullScreenCover(item: $open) { item in
             AnalysisWorkspace(item: item.analyzable) { open = nil }
         }
+        .sheet(isPresented: $showsLiveSetup) {
+            LiveSetupView { source, title in
+                showsLiveSetup = false
+                live = LiveSession(source: source, title: title, context: context)
+            } onCancel: {
+                showsLiveSetup = false
+            }
+        }
+        .fullScreenCover(item: $live) { session in
+            LiveView(session: session) { live = nil }
+        }
         #if DEBUG
-        .task { await DebugSeed.run(context: context) { open = $0 } }
+        .task {
+            await DebugSeed.run(context: context) { open = $0 }
+            if UserDefaults.standard.bool(forKey: "startLive"), let path = UserDefaults.standard.string(forKey: "seedVideo") {
+                live = LiveSession(source: FileVideoSource(url: URL(filePath: path)), title: "Debug live", context: context)
+            }
+        }
         #endif
     }
 
@@ -75,7 +108,8 @@ struct RootView: View {
 
 #if DEBUG
 /// Development helpers driven by launch arguments (simulator screenshots, UI checks):
-/// `-seedVideo <path>` imports a video once, `-openFirst YES` opens the newest match.
+/// `-seedVideo <path>` imports a video once, `-openFirst YES` opens the newest match,
+/// `-startLive YES` starts the live mode with the seed video as the camera.
 enum DebugSeed {
     static func run(context: ModelContext, open: (OpenItem) -> Void) async {
         let defaults = UserDefaults.standard

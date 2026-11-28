@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld s": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
+        }
+      }
+    },
     "Add text": {
       "localizations": {
         "cs": {
@@ -51,12 +61,42 @@
         }
       }
     },
+    "Built-in camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vestavěná kamera"
+          }
+        }
+      }
+    },
+    "Camera access is off. Turn it on in Settings › Playmaker.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přístup ke kameře je vypnutý. Zapněte ho v Nastavení › Playmaker."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zrušit"
+          }
+        }
+      }
+    },
+    "Chance": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šance"
           }
         }
       }
@@ -77,6 +117,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smazat všechny kresby"
+          }
+        }
+      }
+    },
+    "Clip %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip %@"
+          }
+        }
+      }
+    },
+    "Clip length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka klipu"
           }
         }
       }
@@ -181,6 +241,16 @@
         }
       }
     },
+    "For trying the live mode without a camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro vyzkoušení živého režimu bez kamery"
+          }
+        }
+      }
+    },
     "Forward 5 seconds": {
       "localizations": {
         "cs": {
@@ -227,6 +297,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Z Fotek"
+          }
+        }
+      }
+    },
+    "Goal": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gól"
+          }
+        }
+      }
+    },
+    "Goal against": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gól soupeře"
           }
         }
       }
@@ -291,6 +381,26 @@
         }
       }
     },
+    "Keep recording": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávat dál"
+          }
+        }
+      }
+    },
+    "Last %lld s": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posledních %lld s"
+          }
+        }
+      }
+    },
     "Line": {
       "localizations": {
         "cs": {
@@ -311,12 +421,42 @@
         }
       }
     },
+    "Markers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Značky"
+          }
+        }
+      }
+    },
+    "Match": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zápas"
+          }
+        }
+      }
+    },
     "Matches": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zápasy"
+          }
+        }
+      }
+    },
+    "Mistake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chyba"
           }
         }
       }
@@ -331,12 +471,52 @@
         }
       }
     },
+    "No camera found.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenašla se žádná kamera."
+          }
+        }
+      }
+    },
+    "No camera found. Connect a USB-C camera or use a video file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenašla se žádná kamera. Připojte USB-C kameru nebo použijte video soubor."
+          }
+        }
+      }
+    },
+    "No clips yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné klipy."
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Opponent or name": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soupeř nebo název"
           }
         }
       }
@@ -361,6 +541,16 @@
         }
       }
     },
+    "Penalty kill": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oslabení"
+          }
+        }
+      }
+    },
     "Play": {
       "localizations": {
         "cs": {
@@ -381,12 +571,32 @@
         }
       }
     },
+    "Power play": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesilovka"
+          }
+        }
+      }
+    },
     "Previous frame": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Předchozí snímek"
+          }
+        }
+      }
+    },
+    "Record a match": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrát zápas"
           }
         }
       }
@@ -421,6 +631,36 @@
         }
       }
     },
+    "Replay": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát znovu"
+          }
+        }
+      }
+    },
+    "Replay the last %lld seconds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát posledních %lld sekund"
+          }
+        }
+      }
+    },
+    "Saving…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukládám…"
+          }
+        }
+      }
+    },
     "Select": {
       "localizations": {
         "cs": {
@@ -451,12 +691,72 @@
         }
       }
     },
+    "Source": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdroj"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začít"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit"
+          }
+        }
+      }
+    },
+    "Stop and save": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit a uložit"
+          }
+        }
+      }
+    },
     "Stop loop": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zrušit opakování"
+          }
+        }
+      }
+    },
+    "Stop recording?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit nahrávání?"
+          }
+        }
+      }
+    },
+    "Storage almost full: %@ left.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úložiště je skoro plné, zbývá %@."
           }
         }
       }
@@ -471,6 +771,36 @@
         }
       }
     },
+    "The file has no video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor neobsahuje video."
+          }
+        }
+      }
+    },
+    "The iPad is hot. Keep it out of direct light.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPad je horký. Dejte ho mimo přímé světlo."
+          }
+        }
+      }
+    },
+    "The match and all clips are saved in the library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zápas i všechny klipy se uloží do knihovny."
+          }
+        }
+      }
+    },
     "Thickness": {
       "localizations": {
         "cs": {
@@ -481,12 +811,32 @@
         }
       }
     },
+    "USB-C camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB-C kamera"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zpět"
+          }
+        }
+      }
+    },
+    "Video file as camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video soubor jako kamera"
           }
         }
       }

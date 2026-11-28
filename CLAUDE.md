@@ -148,15 +148,41 @@ nativní iPadOS, ne generický SaaS dashboard.
 
 ## Pořadí práce
 
-1. Kostra projektu (XcodeGen, navigace, lokalizace cs/en, SwiftData).
-2. Přehrávač: otevření videa z Fotek nebo Souborů, transport, timeline, frame
+1. ✅ Kostra projektu (XcodeGen, navigace, lokalizace cs/en, SwiftData).
+2. ✅ Přehrávač: otevření videa z Fotek nebo Souborů, transport, timeline, frame
    scrubber, krokování.
-3. Kresby: nástroje, styly, výběr, undo/redo, ukládání.
+3. ✅ Kresby: nástroje, styly, výběr, undo/redo, ukládání.
 4. Nahrání rozboru a export MP4.
-5. Živý režim: `VideoSource`, `SegmentWriter`, buffer, tlačítko klipu, značky
-   (nejdřív `FileVideoSource` + `CaptureVideoSource`).
+5. ✅ Živý režim: `VideoSource`, `SegmentWriter`, tlačítko klipu, značky
+   (`FileVideoSource` + `CaptureVideoSource`).
 6. Sdílení přes CloudKit (týmová knihovna).
 7. IP kamera (RTSP).
+
+## Zjištěno při stavbě (neměnit bez důvodu)
+
+- Živý záznam je **jeden rostoucí fMP4 soubor** (init + fragmenty se připisují
+  na konec). AVFoundation ho umí otevřít i během zápisu, takže klip je jen
+  `Clip(start, end)` okno do souboru zápasu. Ověřuje to `LiveRecordingTests`.
+- `SegmentWriter` **nesmí mít zvukovou stopu, když zdroj nedává zvuk**. Writer
+  drží fragmenty, dokud nemají data všechny stopy, a nahrávka by se
+  nedostala na disk. Proto `VideoSource.hasAudio` a `prepare(expectsAudio:)`.
+- Živý náhled (`AVSampleBufferDisplayLayer`) potřebuje u každého snímku
+  `buffer.sampleAttachments[0][.displayImmediately] = true` a žádný
+  `controlTimebase`. Jinak zůstane černý.
+- Snímky z `AVAssetReader` musí být IOSurface (`kCVPixelBufferIOSurfacePropertiesKey`).
+- `Binding(set: metoda)` s odkazem na metodu shodí Swift 6.2 kompilátor
+  (IRGen crash). Je potřeba použít closure `{ metoda($0) }`.
+
+## Ladění v simulátoru (jen DEBUG build)
+
+Launch argumenty (`xcrun simctl launch <sim> app.playmaker.Playmaker …`):
+- `-seedVideo <cesta>`: jednou naimportuje video, je to i zdroj pro živý režim
+- `-openFirst YES`: otevře nejnovější zápas v rozboru
+- `-startLive YES`: spustí živý režim se seed videem jako kamerou
+- `-autoClipAfter <s>`: po N s udělá značku a klip a otevře ho
+- `-AppleLanguages "(cs)"`: české UI
+
+Testovací video: `ffmpeg -f lavfi -i testsrc=size=1920x1080:rate=30:duration=40 -f lavfi -i sine=duration=40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest TestMedia/sample-match.mp4`
 
 ## Pravidla pro práci
 

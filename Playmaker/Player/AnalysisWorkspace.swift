@@ -26,7 +26,7 @@ struct AnalysisWorkspace: View {
             }
             Rectangle().fill(Theme.Palette.separator).frame(height: 1)
             VStack(spacing: 0) {
-                PlaybackTimeline(controller: controller, loopRange: controller.loopRange)
+                PlaybackTimeline(controller: controller, markers: item.markerTimes, loopRange: controller.loopRange)
                     .frame(height: Theme.Size.timelineHeight)
                     .padding(.horizontal, Theme.Space.s)
                 if showsScrubber {

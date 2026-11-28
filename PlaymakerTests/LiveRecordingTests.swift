@@ -1,0 +1,116 @@
+import AVFoundation
+import Foundation
+import Testing
+@testable import Playmaker
+
+struct SegmentIndexTests {
+    private func index(segments: Int, length: Double = 1) -> SegmentIndex {
+        var index = SegmentIndex()
+        index.initByteCount = 100
+        for i in 0..<segments {
+            index.append(start: Double(i) * length, duration: length, byteCount: 1000)
+        }
+        return index
+    }
+
+    @Test func tracksFlushedDurationAndOffsets() {
+        let index = index(segments: 3)
+        #expect(index.flushedDuration == 3)
+        #expect(index.segments.map(\.byteOffset) == [100, 1100, 2100])
+    }
+
+    @Test func clipWindowEndsAtFlushedTime() {
+        let index = index(segments: 90)
+        #expect(index.clipWindow(length: 30) == 60...90)
+        // Asking for a later end than is on disk clamps to what is on disk.
+        #expect(index.clipWindow(length: 30, endingAt: 95) == 60...90)
+        #expect(index.clipWindow(length: 30, endingAt: 45) == 15...45)
+    }
+
+    @Test func clipWindowEarlyInTheMatchStartsAtZero() {
+        #expect(index(segments: 12).clipWindow(length: 30) == 0...12)
+        #expect(SegmentIndex().clipWindow(length: 30) == nil)
+    }
+
+    @Test func survivesMissingTiming() {
+        var index = SegmentIndex()
+        index.append(start: 0, duration: 1, byteCount: 10)
+        index.append(start: .nan, duration: .nan, byteCount: 10)
+        #expect(index.segments[1].start == 1)
+        #expect(index.flushedDuration == 1)
+    }
+}
+
+/// End-to-end: synthetic camera frames → SegmentWriter → a file AVFoundation
+/// can open while it is still being written, and after it is finished.
+struct SegmentWriterTests {
+    private static func frame(at time: CMTime, index: Int) -> CMSampleBuffer? {
+        var pixelBuffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 640, 360, kCVPixelFormatType_32BGRA,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pixelBuffer)
+        guard let pixelBuffer else { return nil }
+        CVPixelBufferLockBaseAddress(pixelBuffer, [])
+        if let base = CVPixelBufferGetBaseAddress(pixelBuffer) {
+            memset(base, Int32(index * 7 % 255), CVPixelBufferGetDataSize(pixelBuffer))
+        }
+        CVPixelBufferUnlockBaseAddress(pixelBuffer, [])
+
+        var format: CMVideoFormatDescription?
+        CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: pixelBuffer, formatDescriptionOut: &format)
+        guard let format else { return nil }
+        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: time,
+                                        decodeTimeStamp: .invalid)
+        var sample: CMSampleBuffer?
+        CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: pixelBuffer, formatDescription: format,
+                                                 sampleTiming: &timing, sampleBufferOut: &sample)
+        return sample
+    }
+
+    private func feed(_ writer: SegmentWriter, from start: CMTime, frames: Range<Int>) async throws {
+        for i in frames {
+            let time = CMTimeAdd(start, CMTime(value: CMTimeValue(i), timescale: 30))
+            if let frame = Self.frame(at: time, index: i) { writer.append(frame, kind: .video) }
+            try await Task.sleep(for: .milliseconds(4))
+        }
+    }
+
+    @Test func recordingIsPlayableWhileWritingAndAfter() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "segment-test-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = SegmentWriter(fileURL: url)
+        writer.prepare(expectsAudio: false)
+        let start = CMTime(seconds: 1000, preferredTimescale: 600) // host-clock-like, far from 0
+
+        try await feed(writer, from: start, frames: 0..<120) // 4 s
+        // Let the encoder emit the fragments it has.
+        for _ in 0..<50 where writer.flushedDuration < 2 {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(writer.error == nil)
+        #expect(writer.flushedDuration >= 2, "fragments reach disk during recording")
+
+        // Read while still recording: what is flushed must be playable.
+        let live = AVURLAsset(url: url)
+        let liveDuration = try await live.load(.duration).seconds
+        #expect(liveDuration >= writer.flushedDuration - 0.1)
+        let liveTracks = try await live.loadTracks(withMediaType: .video)
+        #expect(liveTracks.count == 1)
+
+        try await feed(writer, from: start, frames: 120..<180) // up to 6 s
+        await writer.finish()
+        #expect(writer.error == nil)
+
+        let finished = AVURLAsset(url: url)
+        let duration = try await finished.load(.duration).seconds
+        #expect(abs(duration - 6) < 0.3, "whole recording, starting at 0")
+        #expect(abs(writer.flushedDuration - duration) < 0.3)
+
+        // A frame from inside the last 30 s window can be decoded.
+        let generator = AVAssetImageGenerator(asset: finished)
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+        let (image, actual) = try await generator.image(at: CMTime(seconds: 5, preferredTimescale: 600))
+        #expect(image.width == 640)
+        #expect(abs(actual.seconds - 5) < 0.05)
+    }
+}

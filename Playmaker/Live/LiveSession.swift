@@ -1,0 +1,214 @@
+import AVFoundation
+import Observation
+import SwiftData
+import UIKit
+
+/// One match being recorded live: source → preview + segment writer, plus
+/// clips and markers made on the bench.
+@Observable
+final class LiveSession: Identifiable {
+    let id = UUID()
+    enum State: Equatable {
+        case starting
+        case recording
+        case finishing
+        case finished
+        case failed(String)
+    }
+
+    private(set) var state: State = .starting
+    /// Recording time of the newest fragment on disk.
+    private(set) var flushedDuration: Double = 0
+    private(set) var clips: [Clip] = []
+    private(set) var lastMarker: (kind: MarkerKind, time: Double)?
+    private(set) var thermalState: ProcessInfo.ThermalState = .nominal
+    private(set) var freeSpaceBytes: Int64?
+    var clipLength: ClipLength = .s30
+
+    let match: Match
+    let sourceName: String
+    @ObservationIgnored let preview = AVSampleBufferDisplayLayer()
+    @ObservationIgnored private let source: any VideoSource
+    @ObservationIgnored private let writer: SegmentWriter
+    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private var statusTimer: Timer?
+    @ObservationIgnored private var flushWaiters: [(Double, CheckedContinuation<Void, Never>)] = []
+
+    init(source: any VideoSource, title: String, context: ModelContext) {
+        self.source = source
+        self.context = context
+        sourceName = source.displayName
+        let relative = "videos/\(UUID().uuidString).mp4"
+        writer = SegmentWriter(fileURL: MediaStore.url(for: relative))
+        match = Match(title: title, videoPath: relative, duration: 0, source: .live)
+        preview.videoGravity = .resizeAspect
+    }
+
+    // MARK: Lifecycle
+
+    func start() async {
+        context.insert(match)
+        try? context.save()
+
+        writer.onFlush = { [weak self] flushed in
+            Task { @MainActor in self?.didFlush(flushed) }
+        }
+        let writer = self.writer
+        let preview = PreviewSink(layer: self.preview)
+        let source = self.source
+        do {
+            try await source.start { buffer, kind in
+                writer.prepare(expectsAudio: source.hasAudio)
+                writer.append(buffer, kind: kind)
+                if kind == .video { preview.show(buffer) }
+            }
+            state = .recording
+        } catch {
+            state = .failed(error.localizedDescription)
+            return
+        }
+        UIApplication.shared.isIdleTimerDisabled = true
+        statusTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshStatus() }
+        }
+        refreshStatus()
+    }
+
+    /// Stops recording and finalizes the match. Clips stay valid.
+    func finish() async {
+        guard state == .recording || state == .starting else { return }
+        state = .finishing
+        statusTimer?.invalidate()
+        source.stop()
+        await writer.finish()
+        didFlush(writer.flushedDuration)
+        match.duration = writer.flushedDuration
+        if let url = match.mediaURL {
+            match.thumbnailPath = await MediaStore.makeThumbnail(for: url, at: min(5, match.duration / 2))
+        }
+        try? context.save()
+        UIApplication.shared.isIdleTimerDisabled = false
+        resumeWaiters(force: true)
+        state = .finished
+    }
+
+    // MARK: Bench actions
+
+    /// A clip of the last `clipLength` seconds, ending now. Waits (briefly) for
+    /// the fragment that contains "now" to reach the disk.
+    func makeClip() async -> Clip? {
+        let length = clipLength.seconds
+        let now = currentRecordingTime ?? flushedDuration
+        if now > flushedDuration + 0.05 {
+            await waitForFlush(upTo: now, timeout: 2.0)
+        }
+        guard let window = writer.segmentIndex.clipWindow(length: length, endingAt: now) else { return nil }
+        let clip = Clip(
+            title: String(localized: "Clip \(FrameMath.timecode(window.upperBound))"),
+            match: match,
+            videoPath: nil,
+            start: window.lowerBound,
+            end: window.upperBound
+        )
+        context.insert(clip)
+        match.duration = max(match.duration, flushedDuration)
+        try? context.save()
+        clips.insert(clip, at: 0)
+        Task { await makeThumbnail(for: clip) }
+        return clip
+    }
+
+    func addMarker(_ kind: MarkerKind) {
+        let time = currentRecordingTime ?? flushedDuration
+        let marker = Marker(match: match, time: time, kind: kind)
+        context.insert(marker)
+        try? context.save()
+        lastMarker = (kind, time)
+    }
+
+    /// Recording time of the live picture right now.
+    var currentRecordingTime: Double? {
+        writer.recordingTime(at: hostNow())
+    }
+
+    // MARK: Internals
+
+    private func didFlush(_ flushed: Double) {
+        flushedDuration = flushed
+        resumeWaiters(force: false)
+        if let error = writer.error, case .recording = state {
+            state = .failed(error.localizedDescription)
+        }
+    }
+
+    private func waitForFlush(upTo time: Double, timeout: Double) async {
+        await withCheckedContinuation { continuation in
+            flushWaiters.append((time, continuation))
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(timeout))
+                self?.resumeWaiters(force: true)
+            }
+        }
+    }
+
+    private func resumeWaiters(force: Bool) {
+        let ready = flushWaiters.filter { force || $0.0 <= flushedDuration }
+        flushWaiters.removeAll { force || $0.0 <= flushedDuration }
+        ready.forEach { $0.1.resume() }
+    }
+
+    private func refreshStatus() {
+        thermalState = ProcessInfo.processInfo.thermalState
+        let values = try? MediaStore.root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        freeSpaceBytes = values?.volumeAvailableCapacityForImportantUsage
+        match.duration = flushedDuration
+    }
+
+    private func makeThumbnail(for clip: Clip) async {
+        guard let url = match.mediaURL else { return }
+        clip.thumbnailPath = await MediaStore.makeThumbnail(for: url, at: clip.start + clip.duration / 2)
+        try? context.save()
+    }
+}
+
+/// Feeds live frames to the preview layer from the capture queue.
+/// `AVSampleBufferDisplayLayer`'s renderer accepts frames from any thread.
+nonisolated final class PreviewSink: @unchecked Sendable {
+    private let layer: AVSampleBufferDisplayLayer
+
+    init(layer: AVSampleBufferDisplayLayer) { self.layer = layer }
+
+    /// Shows a frame immediately, ignoring its timestamp.
+    func show(_ buffer: CMSampleBuffer) {
+        if var first = buffer.sampleAttachments.first {
+            first[.displayImmediately] = true
+        }
+        let renderer = layer.sampleBufferRenderer
+        if renderer.status == .failed { renderer.flush() }
+        if renderer.isReadyForMoreMediaData { renderer.enqueue(buffer) }
+    }
+}
+
+extension MarkerKind {
+    var label: LocalizedStringResource {
+        switch self {
+        case .goalFor: "Goal"
+        case .goalAgainst: "Goal against"
+        case .chance: "Chance"
+        case .mistake: "Mistake"
+        case .powerPlay: "Power play"
+        case .penaltyKill: "Penalty kill"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .goalFor: "plus.circle"
+        case .goalAgainst: "minus.circle"
+        case .chance: "scope"
+        case .mistake: "exclamationmark.triangle"
+        case .powerPlay: "arrow.up.forward"
+        case .penaltyKill: "shield"
+        }
+    }
+}
