@@ -152,7 +152,9 @@ struct LiveView: View {
     @State private var openClip: Clip?
     @State private var makingClip = false
     @State private var confirmsFinish = false
-    @State private var markerFlash: MarkerKind?
+    @State private var markerFlash: String?
+    @State private var catalog = MarkerCatalog.shared
+    @State private var editsMarkers = false
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.verticalSizeClass) private var heightClass
 
@@ -201,7 +203,7 @@ struct LiveView: View {
             let delay = UserDefaults.standard.double(forKey: "autoClipAfter")
             if delay > 0 {
                 try? await Task.sleep(for: .seconds(delay))
-                session.addMarker(.chance)
+                session.addMarker(.builtIn(.chance))
                 if let clip = await session.makeClip() { openClip = clip }
             }
             #endif
@@ -209,6 +211,7 @@ struct LiveView: View {
         .fullScreenCover(item: $openClip) { clip in
             AnalysisWorkspace(item: clip) { openClip = nil }
         }
+        .sheet(isPresented: $editsMarkers) { MarkerTypesEditor() }
         .confirmationDialog("Stop recording?", isPresented: $confirmsFinish, titleVisibility: .visible) {
             Button("Stop and save", role: .destructive) {
                 Task {
@@ -308,13 +311,18 @@ struct LiveView: View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             clipButton
             lengthPicker
-            Text("Markers")
-                .font(Theme.Font.caption)
-                .foregroundStyle(Theme.Palette.textSecondary)
+            HStack {
+                Text("Markers")
+                    .font(Theme.Font.caption)
+                    .foregroundStyle(Theme.Palette.textSecondary)
+                Spacer()
+                Button("Edit") { editsMarkers = true }
+                    .font(Theme.Font.caption)
+            }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible(), spacing: Theme.Space.s)],
                       spacing: Theme.Space.s) {
-                ForEach(MarkerKind.allCases, id: \.self) { kind in
-                    markerButton(kind)
+                ForEach(catalog.visible) { type in
+                    markerButton(type)
                 }
             }
             if showsClips {
@@ -372,19 +380,20 @@ struct LiveView: View {
         .controlSize(.large)
     }
 
-    private func markerButton(_ kind: MarkerKind) -> some View {
-        Button {
-            session.addMarker(kind)
-            markerFlash = kind
+    private func markerButton(_ type: MarkerType) -> some View {
+        let flashed = markerFlash == type.id
+        return Button {
+            session.addMarker(type)
+            markerFlash = type.id
             Task {
                 try? await Task.sleep(for: .milliseconds(600))
-                if markerFlash == kind { markerFlash = nil }
+                if markerFlash == type.id { markerFlash = nil }
             }
         } label: {
             HStack(spacing: Theme.Space.s) {
-                Image(systemName: markerFlash == kind ? "checkmark" : kind.systemImage)
+                Image(systemName: flashed ? "checkmark" : type.symbol)
                     .frame(width: 20)
-                Text(kind.label)
+                Text(verbatim: type.name)
                     .font(Theme.Font.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -392,8 +401,8 @@ struct LiveView: View {
             }
             .padding(.horizontal, Theme.Space.m)
             .frame(maxWidth: .infinity, minHeight: Theme.Size.benchTouch)
-            .foregroundStyle(markerFlash == kind ? Theme.Palette.onAccent : Theme.Palette.textPrimary)
-            .background(markerFlash == kind ? Theme.Palette.accent : Theme.Palette.control,
+            .foregroundStyle(flashed ? Theme.Palette.onAccent : Theme.Palette.textPrimary)
+            .background(flashed ? Theme.Palette.accent : Theme.Palette.control,
                         in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
         }
         .buttonStyle(.plain)

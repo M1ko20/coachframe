@@ -100,18 +100,21 @@ final class Marker {
     var match: Match?
     /// Seconds in the match recording.
     var time: Double = 0
+    /// `MarkerType.id`: a built-in `MarkerKind` raw value or an own type.
     var kindRaw: String = MarkerKind.chance.rawValue
+    /// The type's name when the marker was added, for when an own type is deleted.
+    var name: String?
     var createdAt: Date = Date.now
 
-    init(match: Match?, time: Double, kind: MarkerKind) {
+    init(match: Match?, time: Double, type: MarkerType) {
         self.match = match
         self.time = time
-        self.kindRaw = kind.rawValue
+        self.kindRaw = type.id
+        self.name = type.name
     }
-
-    var kind: MarkerKind { MarkerKind(rawValue: kindRaw) ?? .chance }
 }
 
+/// The built-in marker types.
 nonisolated enum MarkerKind: String, CaseIterable, Codable, Sendable {
     case goalFor, goalAgainst, chance, mistake, powerPlay, penaltyKill
 }

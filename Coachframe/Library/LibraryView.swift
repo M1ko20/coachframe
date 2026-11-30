@@ -17,6 +17,8 @@ struct MatchGrid: View {
     @State private var importError: String?
     @State private var renaming: Match?
     @State private var highlights: Match?
+    @State private var highlightTypes: Set<String> = []
+    @State private var stats: Match?
     @State private var newTitle = ""
 
     private var filtered: [Match] {
@@ -42,7 +44,13 @@ struct MatchGrid: View {
                     .contextMenu {
                         ExportButton(item: match)
                         if !match.markers.isEmpty {
-                            Button { highlights = match } label: {
+                            Button { stats = match } label: {
+                                Label("Match statistics", systemImage: "chart.bar")
+                            }
+                            Button {
+                                highlightTypes = []
+                                highlights = match
+                            } label: {
                                 Label("Create highlights", systemImage: "film.stack")
                             }
                         }
@@ -86,7 +94,17 @@ struct MatchGrid: View {
             Text(importError ?? "")
         }
         .sheet(item: $highlights) { match in
-            HighlightsSheet(match: match) { clip in open = .clip(clip) }
+            HighlightsSheet(match: match, onDone: { clip in open = .clip(clip) }, initialTypes: highlightTypes)
+        }
+        .sheet(item: $stats) { match in
+            MatchStatsSheet(match: match) { typeID in
+                highlightTypes = [typeID]
+                Task {
+                    // Let the statistics sheet go away before the next one comes up.
+                    try? await Task.sleep(for: .milliseconds(450))
+                    highlights = match
+                }
+            }
         }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newTitle)

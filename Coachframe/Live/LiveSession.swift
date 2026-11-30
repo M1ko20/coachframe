@@ -22,7 +22,7 @@ final class LiveSession: Identifiable {
     /// Recording time of the live picture, for the clock in the top bar.
     private(set) var elapsed: Double = 0
     private(set) var clips: [Clip] = []
-    private(set) var lastMarker: (kind: MarkerKind, time: Double)?
+    private(set) var lastMarker: (type: MarkerType, time: Double)?
     private(set) var thermalState: ProcessInfo.ThermalState = .nominal
     private(set) var freeSpaceBytes: Int64?
     /// 0–1, or nil when unknown (simulator).
@@ -140,12 +140,12 @@ final class LiveSession: Identifiable {
         return clip
     }
 
-    func addMarker(_ kind: MarkerKind) {
+    func addMarker(_ type: MarkerType) {
         let time = currentRecordingTime ?? flushedDuration
-        let marker = Marker(match: match, time: time, kind: kind)
+        let marker = Marker(match: match, time: time, type: type)
         context.insert(marker)
         try? context.save()
-        lastMarker = (kind, time)
+        lastMarker = (type, time)
     }
 
     /// Recording time of the live picture right now.
@@ -238,7 +238,7 @@ nonisolated final class PreviewSink: @unchecked Sendable {
     }
 }
 
-extension MarkerKind {
+nonisolated extension MarkerKind {
     var label: LocalizedStringResource {
         switch self {
         case .goalFor: "Goal"

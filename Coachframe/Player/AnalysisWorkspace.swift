@@ -19,6 +19,9 @@ struct AnalysisWorkspace: View {
     @State private var route = TouchRoute()
     @State private var notice: String?
     @State private var showsHighlights = false
+    @State private var highlightTypes: Set<String> = []
+    @State private var showsStats = false
+    @State private var editsMarkers = false
     @State private var trim: TrimSelection?
     @AppStorage("fingerDraws") private var fingerDraws = true
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -84,11 +87,23 @@ struct AnalysisWorkspace: View {
         }
         .sheet(isPresented: $showsHighlights) {
             if let match = item as? Match {
-                HighlightsSheet(match: match) { clip in
+                HighlightsSheet(match: match, onDone: { clip in
                     show(String(localized: "Highlights saved to Clips: \(clip.title)"))
+                }, initialTypes: highlightTypes)
+            }
+        }
+        .sheet(isPresented: $showsStats) {
+            if let match = item as? Match {
+                MatchStatsSheet(match: match) { typeID in
+                    highlightTypes = [typeID]
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        showsHighlights = true
+                    }
                 }
             }
         }
+        .sheet(isPresented: $editsMarkers) { MarkerTypesEditor() }
         .task {
             await load()
             #if DEBUG
@@ -144,16 +159,10 @@ struct AnalysisWorkspace: View {
     private var moreMenu: some View {
         Menu {
             if let match = markerMatch {
-                Section("Add marker") {
-                    ForEach(MarkerKind.allCases, id: \.self) { kind in
-                        Button { addMarker(kind, to: match) } label: {
-                            Label(String(localized: kind.label), systemImage: kind.systemImage)
-                        }
-                    }
-                }
-                if item is Match {
-                    Button { showsHighlights = true } label: { Label("Create highlights", systemImage: "film.stack") }
-                }
+                MarkerMenuItems(onAdd: { addMarker($0, to: match) },
+                                onHighlights: item is Match ? { openHighlights() } : nil,
+                                onStats: item is Match ? { showsStats = true } : nil,
+                                onEdit: { editsMarkers = true })
             }
             Section {
                 if let clip = item as? Clip, clip.playWindow != nil {
@@ -197,7 +206,9 @@ struct AnalysisWorkspace: View {
                 }
                 if let match = markerMatch {
                     MarkerMenu(onAdd: { addMarker($0, to: match) },
-                               onHighlights: item is Match ? { showsHighlights = true } : nil)
+                               onHighlights: item is Match ? { openHighlights() } : nil,
+                               onStats: item is Match ? { showsStats = true } : nil,
+                               onEdit: { editsMarkers = true })
                 }
                 ToolButton(systemImage: "record.circle", label: "Record analysis") { startRecording() }
                     .keyboardShortcut("r", modifiers: [])
@@ -442,11 +453,16 @@ struct AnalysisWorkspace: View {
         return nil
     }
 
-    private func addMarker(_ kind: MarkerKind, to match: Match) {
+    private func addMarker(_ type: MarkerType, to match: Match) {
         let time = (item.playWindow?.lowerBound ?? 0) + controller.currentTime
-        context.insert(Marker(match: match, time: time, kind: kind))
+        context.insert(Marker(match: match, time: time, type: type))
         try? context.save()
-        show(String(localized: kind.label) + " · " + FrameMath.timecode(controller.currentTime))
+        show(type.name + " · " + FrameMath.timecode(controller.currentTime))
+    }
+
+    private func openHighlights() {
+        highlightTypes = []
+        showsHighlights = true
     }
 
     // MARK: Recording an analysis

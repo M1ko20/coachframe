@@ -31,14 +31,17 @@ struct HighlightsSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @State private var kinds: Set<MarkerKind> = []
+    /// Preselected marker types; all present ones when empty.
+    var initialTypes: Set<String> = []
+    @State private var kinds: Set<String> = []
     @AppStorage("reelBefore") private var before = 8.0
     @AppStorage("reelAfter") private var after = 4.0
 
     private var markers: [Marker] { match.markers.sorted { $0.time < $1.time } }
-    private var presentKinds: [MarkerKind] { MarkerKind.allCases.filter { kind in markers.contains { $0.kind == kind } } }
+    /// Marker types used in this match, in the catalog order (deleted own types last).
+    private var presentKinds: [String] { MarkerStats.typeOrder(of: markers.map(\.kindRaw)) }
     private var parts: [ClosedRange<Double>] {
-        ReelPlanner.parts(times: markers.filter { kinds.contains($0.kind) }.map(\.time),
+        ReelPlanner.parts(times: markers.filter { kinds.contains($0.kindRaw) }.map(\.time),
                           before: before, after: after, duration: match.duration)
     }
 
@@ -51,13 +54,15 @@ struct HighlightsSheet: View {
                 } else {
                     Section("Moments") {
                         ForEach(presentKinds, id: \.self) { kind in
+                            let sample = markers.first { $0.kindRaw == kind }
                             Toggle(isOn: Binding(get: { kinds.contains(kind) },
                                                  set: { if $0 { kinds.insert(kind) } else { kinds.remove(kind) } })) {
                                 Label {
-                                    Text(kind.label) + Text(verbatim: "  \(markers.filter { $0.kind == kind }.count)")
+                                    Text(verbatim: sample?.displayName ?? "")
+                                        + Text(verbatim: "  \(markers.filter { $0.kindRaw == kind }.count)")
                                         .foregroundStyle(Theme.Palette.textTertiary)
                                 } icon: {
-                                    Image(systemName: kind.systemImage)
+                                    Image(systemName: sample?.symbol ?? "flag")
                                 }
                             }
                         }
@@ -79,7 +84,7 @@ struct HighlightsSheet: View {
                     Section("Markers") {
                         ForEach(markers) { marker in
                             HStack {
-                                Label(String(localized: marker.kind.label), systemImage: marker.kind.systemImage)
+                                Label(marker.displayName, systemImage: marker.symbol)
                                 Spacer()
                                 Text(FrameMath.timecode(marker.time))
                                     .font(Theme.Font.timecodeSmall)
@@ -102,7 +107,10 @@ struct HighlightsSheet: View {
                         .disabled(parts.isEmpty || ExportCenter.shared.isBusy)
                 }
             }
-            .onAppear { kinds = Set(presentKinds) }
+            .onAppear {
+                let preselected = initialTypes.intersection(presentKinds)
+                kinds = preselected.isEmpty ? Set(presentKinds) : preselected
+            }
         }
     }
 
@@ -111,8 +119,8 @@ struct HighlightsSheet: View {
     }
 
     private func create() {
-        let selected = MarkerKind.allCases.filter { kinds.contains($0) }
-        let names = selected.map { String(localized: $0.label) }.joined(separator: ", ")
+        let selected = presentKinds.filter { kinds.contains($0) }
+        let names = selected.compactMap { kind in markers.first { $0.kindRaw == kind }?.displayName }.joined(separator: ", ")
         let title = String(localized: "Highlights: \(match.title)") + (selected.count == presentKinds.count ? "" : " (\(names))")
         ExportCenter.shared.makeReel(from: match, parts: parts, title: title, context: context, onDone: onDone)
         dismiss()
@@ -121,20 +129,13 @@ struct HighlightsSheet: View {
 
 /// Adds a marker at the playhead; for the analysis top bar.
 struct MarkerMenu: View {
-    let onAdd: (MarkerKind) -> Void
+    let onAdd: (MarkerType) -> Void
     var onHighlights: (() -> Void)?
+    var onStats: (() -> Void)?
+    let onEdit: () -> Void
 
     var body: some View {
-        Menu {
-            Section("Add marker") {
-                ForEach(MarkerKind.allCases, id: \.self) { kind in
-                    Button { onAdd(kind) } label: { Label(String(localized: kind.label), systemImage: kind.systemImage) }
-                }
-            }
-            if let onHighlights {
-                Button { onHighlights() } label: { Label("Create highlights", systemImage: "film.stack") }
-            }
-        } label: {
+        Menu { MarkerMenuItems(onAdd: onAdd, onHighlights: onHighlights, onStats: onStats, onEdit: onEdit) } label: {
             Image(systemName: "flag")
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(Theme.Palette.textPrimary)
@@ -142,5 +143,30 @@ struct MarkerMenu: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("Markers"))
+    }
+}
+
+/// The marker menu's items; also part of the "More" menu on narrow screens.
+struct MarkerMenuItems: View {
+    let onAdd: (MarkerType) -> Void
+    var onHighlights: (() -> Void)?
+    var onStats: (() -> Void)?
+    let onEdit: () -> Void
+
+    var body: some View {
+        Section("Add marker") {
+            ForEach(MarkerCatalog.shared.visible) { type in
+                Button { onAdd(type) } label: { Label(type.name, systemImage: type.symbol) }
+            }
+        }
+        Section {
+            if let onStats {
+                Button { onStats() } label: { Label("Match statistics", systemImage: "chart.bar") }
+            }
+            if let onHighlights {
+                Button { onHighlights() } label: { Label("Create highlights", systemImage: "film.stack") }
+            }
+            Button { onEdit() } label: { Label("Edit markers", systemImage: "slider.horizontal.3") }
+        }
     }
 }
