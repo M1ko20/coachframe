@@ -24,7 +24,8 @@ nonisolated enum VideoExporter {
                                             end: CMTime(seconds: window.upperBound, preferredTimescale: 600))
         }
         if !annotations.isEmpty {
-            session.videoComposition = try await composition(for: asset, annotations: annotations)
+            session.videoComposition = try await composition(for: asset, annotations: annotations,
+                                                             windowStart: window?.lowerBound ?? 0)
         }
         try await run(session, progress: progress)
     }
@@ -76,19 +77,32 @@ nonisolated enum VideoExporter {
         progress(1)
     }
 
-    /// Draws the annotations over every frame.
-    private static func composition(for asset: AVAsset, annotations: [Annotation]) async throws -> AVVideoComposition {
+    /// Draws the annotations over every frame. Still drawings are rendered once;
+    /// spotlights follow their player, so they are drawn per frame.
+    private static func composition(for asset: AVAsset, annotations: [Annotation],
+                                    windowStart: Double) async throws -> AVVideoComposition {
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Failure.cannotExport }
         let (natural, transform) = try await track.load(.naturalSize, .preferredTransform)
         let rotated = CGRect(origin: .zero, size: natural).applying(transform).size
         let size = CGSize(width: abs(rotated.width), height: abs(rotated.height))
-        guard let overlayImage = AnnotationRenderer.image(of: annotations, size: size) else { throw Failure.cannotExport }
-        let overlay = CIImage(cgImage: overlayImage)
+        let still = annotations.filter { if case .spotlight = $0.shape { false } else { true } }
+        let moving = annotations.filter { if case .spotlight = $0.shape { true } else { false } }
+        guard let stillImage = AnnotationRenderer.image(of: still, size: size) else { throw Failure.cannotExport }
+        let overlay = CIImage(cgImage: stillImage)
         nonisolated(unsafe) let source = asset
         let composition = try await AVMutableVideoComposition.videoComposition(with: source) { request in
             let source = request.sourceImage
-            let placed = overlay.transformed(by: CGAffineTransform(translationX: source.extent.minX, y: source.extent.minY))
-            request.finish(with: placed.composited(over: source).cropped(to: source.extent), context: nil)
+            let origin = CGAffineTransform(translationX: source.extent.minX, y: source.extent.minY)
+            var picture = source
+            if !moving.isEmpty {
+                // Composition time is the file's; drawings use the clip's own time.
+                let time = request.compositionTime.seconds - windowStart
+                if let lights = AnnotationRenderer.image(of: moving.frozen(at: time), size: size) {
+                    picture = CIImage(cgImage: lights).transformed(by: origin).composited(over: picture)
+                }
+            }
+            picture = overlay.transformed(by: origin).composited(over: picture)
+            request.finish(with: picture.cropped(to: source.extent), context: nil)
         }
         return composition
     }

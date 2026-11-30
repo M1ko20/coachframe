@@ -35,7 +35,7 @@ struct BoardEditor: View {
         VStack(spacing: 0) {
             topBar
             HStack(spacing: 0) {
-                ToolRail(store: store, tools: tools)
+                ToolRail(store: store, tools: tools, available: Tool.boardTools)
                 Rectangle().fill(Theme.Palette.separator).frame(width: 1)
                 stage
             }

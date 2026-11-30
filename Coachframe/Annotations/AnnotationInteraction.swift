@@ -14,6 +14,8 @@ final class AnnotationInteraction {
     /// Size of the video in pixels (aspect ratio for circles).
     var videoSize: CGSize = CGSize(width: 16, height: 9)
     @ObservationIgnored var currentTime: () -> Double = { 0 }
+    /// A tap with the spotlight tool, in normalized video coordinates; the owner tracks the player.
+    @ObservationIgnored var onSpotlight: ((CGPoint) -> Void)?
 
     /// The annotation being drawn or moved.
     private(set) var draft: Annotation?
@@ -55,7 +57,16 @@ final class AnnotationInteraction {
         gestureStart = point
         switch tools.tool {
         case .select:
-            let hit = store.annotations.last { AnnotationGeometry.hitTest($0, at: point, in: space) }
+            let time = currentTime()
+            let hit = store.annotations.last { AnnotationGeometry.hitTest($0, at: point, in: space, time: time) }
+            store.selectedID = hit?.id
+            moving = hit
+        case .player:
+            // Touching a token drags it; anywhere else a tap adds one.
+            let hit = store.annotations.last {
+                if case .player = $0.shape { return AnnotationGeometry.hitTest($0, at: point, in: space) }
+                return false
+            }
             store.selectedID = hit?.id
             moving = hit
         case .pen:
@@ -71,7 +82,7 @@ final class AnnotationInteraction {
         let a = space.toVideo(start), b = space.toVideo(point)
         let style = tools.currentStyle
         switch tools.tool {
-        case .select:
+        case .select, .player:
             guard let moving else { return }
             var moved = moving
             moved.shape = AnnotationGeometry.translated(moving.shape, by: CGVector(dx: b.x - a.x, dy: b.y - a.y))
@@ -89,7 +100,7 @@ final class AnnotationInteraction {
             let aspect = videoSize.height > 0 ? videoSize.width / videoSize.height : 16 / 9
             let radius = AnnotationGeometry.circleRadius(center: a, to: b, aspect: aspect)
             draft = shapeDraft(.circle(center: a, radius: radius), style)
-        case .text:
+        case .text, .spotlight:
             break
         }
     }
@@ -115,6 +126,22 @@ final class AnnotationInteraction {
             }
         case .pen:
             if let draft { store.add(draft) }
+        case .player:
+            if let draft, travelled > 2 {
+                store.replace(draft)
+            } else if let moving, tapCount >= 2, case .player(let center, let label, _) = moving.shape {
+                textPrompt = TextPrompt(origin: center, editing: moving, text: label)
+            } else if moving == nil, travelled < 10 {
+                let style = tools.style(for: .player)
+                let label = nextTokenLabel(in: store.annotations, color: style.color)
+                let token = Annotation(shape: .player(center: space.toVideo(point), label: label,
+                                                      radius: tokenRadius(forWidth: style.width)),
+                                       style: style, anchorTime: currentTime())
+                store.add(token)
+                store.selectedID = token.id
+            }
+        case .spotlight:
+            if travelled < 10 { onSpotlight?(space.toVideo(point)) }
         default:
             // A tap with a shape tool would leave an invisible shape; ignore it.
             if let draft, travelled > 6 { store.add(draft) }
@@ -154,6 +181,11 @@ final class AnnotationInteraction {
         guard let prompt = textPrompt else { return }
         textPrompt = nil
         let text = prompt.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if var editing = prompt.editing, case .player(let center, _, let radius) = editing.shape {
+            editing.shape = .player(center: center, label: String(text.prefix(3)), radius: radius)
+            store.replace(editing)
+            return
+        }
         if var editing = prompt.editing {
             if text.isEmpty {
                 store.remove(id: editing.id)

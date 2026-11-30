@@ -22,6 +22,7 @@ struct AnalysisWorkspace: View {
     @State private var highlightTypes: Set<String> = []
     @State private var showsStats = false
     @State private var editsMarkers = false
+    @State private var tracking: Task<Void, Never>?
     @State private var trim: TrimSelection?
     @AppStorage("fingerDraws") private var fingerDraws = true
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -117,7 +118,10 @@ struct AnalysisWorkspace: View {
             }
             #endif
         }
-        .onDisappear { controller.tearDown() }
+        .onDisappear {
+            tracking?.cancel()
+            controller.tearDown()
+        }
     }
 
     // MARK: Top bar
@@ -396,6 +400,7 @@ struct AnalysisWorkspace: View {
             try? context.save()
         }
         interaction.currentTime = { [controller] in controller.currentTime }
+        interaction.onSpotlight = { point in startSpotlight(at: point) }
         guard let url = item.mediaURL else { return }
         await controller.load(url: url, window: item.playWindow)
         interaction.videoSize = controller.naturalSize
@@ -460,6 +465,38 @@ struct AnalysisWorkspace: View {
         show(type.name + " · " + FrameMath.timecode(controller.currentTime))
     }
 
+    // MARK: Spotlight
+
+    /// Follows the tapped player ahead of the playhead and adds a spotlight on them.
+    private func startSpotlight(at point: CGPoint) {
+        guard tracking == nil, let url = item.mediaURL else { return }
+        controller.pause()
+        let windowStart = item.playWindow?.lowerBound ?? 0
+        let start = windowStart + controller.currentTime
+        let end = windowStart + controller.duration
+        let style = tools.style(for: .spotlight)
+        let anchor = controller.currentTime
+        show(String(localized: "Following the player…"))
+        tracking = Task {
+            defer { tracking = nil }
+            do {
+                let positions = try await SpotlightTracker.track(url: url, at: point, from: start, until: end)
+                let keys = SpotlightTracker.keys(from: positions, windowStart: windowStart,
+                                                 radius: spotlightRadius(forWidth: style.width))
+                let annotation = Annotation(shape: .spotlight(keys), style: style, anchorTime: anchor)
+                store.add(annotation)
+                let seconds = (keys.last?.time ?? anchor) - anchor
+                if seconds < 0.5 {
+                    show(String(localized: "Lost the player right away. Try tapping the middle of their body."))
+                } else {
+                    show(String(localized: "Spotlight on for \(Int(seconds.rounded())) s. Play to see it."))
+                }
+            } catch {
+                show(error.localizedDescription)
+            }
+        }
+    }
+
     private func openHighlights() {
         highlightTypes = []
         showsHighlights = true
@@ -475,7 +512,7 @@ struct AnalysisWorkspace: View {
                 try await recorder.start(
                     videoSize: controller.naturalSize,
                     frame: { [controller] in controller.currentFrameImage() },
-                    overlay: { [interaction] in interaction.visibleAnnotations }
+                    overlay: { [interaction] in interaction.visibleAnnotations.frozen(at: interaction.currentTime()) }
                 )
                 if !recorder.hasVoice { show(String(localized: "Microphone access is off; recording without voice.")) }
             } catch {

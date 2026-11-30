@@ -4,6 +4,7 @@ import SwiftUI
 struct ToolRail: View {
     let store: AnnotationStore
     @Bindable var tools: ToolState
+    var available: [Tool] = Tool.videoTools
 
     @State private var showsStyle = false
 
@@ -19,7 +20,7 @@ struct ToolRail: View {
 
     private func column(fill: Bool) -> some View {
         VStack(spacing: Theme.Space.xs) {
-            ForEach(Tool.allCases, id: \.self) { tool in
+            ForEach(available, id: \.self) { tool in
                 ToolButton(systemImage: tool.systemImage, label: tool.label, isActive: tools.tool == tool) {
                     tools.tool = tool
                     if tool != .select { store.selectedID = nil }
@@ -85,6 +86,8 @@ struct ToolRail: View {
             selected.style = style
             if case .text(let origin, let string, _) = selected.shape {
                 selected.shape = .text(origin: origin, string: string, fontSize: textSize(forWidth: style.width))
+            } else if case .player(let center, let label, _) = selected.shape {
+                selected.shape = .player(center: center, label: label, radius: tokenRadius(forWidth: style.width))
             }
             store.replace(selected)
         } else {
@@ -207,6 +210,8 @@ extension Tool {
         case .circle: "Circle"
         case .rect: "Rectangle"
         case .text: "Text"
+        case .player: "Player"
+        case .spotlight: "Spotlight"
         }
     }
 
@@ -219,11 +224,14 @@ extension Tool {
         case .circle: "c"
         case .rect: "r"
         case .text: "t"
+        case .player: "h"
+        case .spotlight: "o"
         }
     }
 }
 
 extension AnnotationColor {
+
     var label: LocalizedStringKey {
         switch self {
         case .red: "Red"
@@ -247,6 +255,8 @@ extension Annotation {
         case .rect: .rect
         case .circle: .circle
         case .text: .text
+        case .player: .player
+        case .spotlight: .spotlight
         }
     }
 }

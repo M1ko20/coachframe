@@ -48,7 +48,8 @@ nonisolated enum AnnotationGeometry {
     }
 
     /// Whether a point in view coordinates touches an annotation drawn in `space`.
-    static func hitTest(_ annotation: Annotation, at point: CGPoint, in space: VideoSpace, tolerance: CGFloat = 16) -> Bool {
+    static func hitTest(_ annotation: Annotation, at point: CGPoint, in space: VideoSpace, tolerance: CGFloat = 16,
+                        time: Double? = nil) -> Bool {
         let reach = tolerance + CGFloat(annotation.style.width) * space.unit / 2
         switch annotation.shape {
         case .path(let points):
@@ -68,6 +69,13 @@ nonisolated enum AnnotationGeometry {
             return abs(hypot(point.x - c.x, point.y - c.y) - r) <= reach
         case .text:
             return textBounds(annotation, in: space).insetBy(dx: -tolerance, dy: -tolerance).contains(point)
+        case .player(let center, _, let radius):
+            let c = space.toView(center)
+            return hypot(point.x - c.x, point.y - c.y) <= CGFloat(radius) * space.unit + tolerance / 2
+        case .spotlight(let keys):
+            guard let key = Spotlight.key(keys, at: time ?? keys.first?.time ?? 0) else { return false }
+            let c = space.toView(key.center)
+            return hypot(point.x - c.x, point.y - c.y) <= CGFloat(key.radius) * space.unit + tolerance
         }
     }
 
@@ -91,6 +99,9 @@ nonisolated enum AnnotationGeometry {
         case .rect(let r): return .rect(r.offsetBy(dx: d.dx, dy: d.dy))
         case .circle(let c, let radius): return .circle(center: move(c), radius: radius)
         case .text(let o, let s, let f): return .text(origin: move(o), string: s, fontSize: f)
+        case .player(let c, let label, let r): return .player(center: move(c), label: label, radius: r)
+        case .spotlight(let keys):
+            return .spotlight(keys.map { SpotlightKey(time: $0.time, center: move($0.center), radius: $0.radius) })
         }
     }
 

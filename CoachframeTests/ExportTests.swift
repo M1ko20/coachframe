@@ -201,3 +201,59 @@ struct BoardLayoutTests {
         #expect(abs(right.y) < 0.001)
     }
 }
+
+struct SpotlightTests {
+    @Test func keysInterpolateAndHoldAfterTheLast() {
+        let keys = [SpotlightKey(time: 1, center: CGPoint(x: 0.2, y: 0.5), radius: 60),
+                    SpotlightKey(time: 2, center: CGPoint(x: 0.4, y: 0.5), radius: 60)]
+        #expect(Spotlight.key(keys, at: 0.5) == nil)
+        #expect(abs((Spotlight.key(keys, at: 1.5)?.center.x ?? 0) - 0.3) < 0.0001)
+        #expect(Spotlight.key(keys, at: 2.3)?.center.x == 0.4)
+        #expect(Spotlight.key(keys, at: 2 + Spotlight.hold + 0.1) == nil)
+
+        let line = Annotation(shape: .line(.zero, CGPoint(x: 1, y: 1)), style: Tool.defaultStyle(for: .line), anchorTime: 0)
+        let light = Annotation(shape: .spotlight(keys), style: Tool.defaultStyle(for: .spotlight), anchorTime: 1)
+        #expect([line, light].frozen(at: 0.2).count == 1)
+        let frozen = [line, light].frozen(at: 1.5)
+        #expect(frozen.count == 2)
+        if case .spotlight(let still) = frozen[1].shape { #expect(still.count == 1) } else { Issue.record("not a spotlight") }
+    }
+
+    @Test func tokensGetTheNextFreeNumberPerColour() {
+        func token(_ label: String, _ color: AnnotationColor) -> Annotation {
+            var style = Tool.defaultStyle(for: .player)
+            style.color = color
+            return Annotation(shape: .player(center: .zero, label: label, radius: 26), style: style, anchorTime: 0)
+        }
+        let board = [token("1", .blue), token("2", .blue), token("4", .blue), token("1", .red)]
+        #expect(nextTokenLabel(in: board, color: .blue) == "3")
+        #expect(nextTokenLabel(in: board, color: .red) == "2")
+        #expect(nextTokenLabel(in: board, color: .yellow) == "1")
+    }
+
+    /// A white player token moving right on grey video; the tracker must follow it.
+    @Test func trackerFollowsAMovingPlayer() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "track-\(UUID().uuidString).mp4")
+        let engine = try RecordingEngine(url: url, size: CGSize(width: 640, height: 360), withVoice: false)
+        let grey = CIImage(color: CIColor(red: 0.3, green: 0.35, blue: 0.3)).cropped(to: CGRect(x: 0, y: 0, width: 640, height: 360))
+        var style = Tool.defaultStyle(for: .player)
+        style.color = .white
+        let frames = 60
+        func x(_ i: Int) -> CGFloat { 0.2 + 0.4 * CGFloat(i) / CGFloat(frames) }
+        for i in 0...frames {
+            let token = Annotation(shape: .player(center: CGPoint(x: x(i), y: 0.5), label: "7", radius: 70),
+                                   style: style, anchorTime: 0)
+            engine.append(grey, annotations: [token], at: CMTime(value: CMTimeValue(3000 + i), timescale: 30))
+            try await Task.sleep(for: .milliseconds(34))
+        }
+        let video = try await engine.finish()
+        defer { try? FileManager.default.removeItem(at: video) }
+
+        let positions = try await SpotlightTracker.track(url: video, at: CGPoint(x: x(0), y: 0.5), from: 0, until: 2)
+        #expect(positions.count > 30)
+        let last = try #require(positions.last)
+        let expected = x(Int((last.time * 30).rounded()))
+        #expect(abs(last.center.x - expected) < 0.05)
+        #expect(abs(last.center.y - 0.5) < 0.05)
+    }
+}

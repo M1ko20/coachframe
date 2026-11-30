@@ -52,7 +52,53 @@ nonisolated enum AnnotationRenderer {
         case .text(let origin, let string, let fontSize):
             drawText(string, at: space.toView(origin), size: CGFloat(fontSize) * space.unit,
                      color: style.color, in: ctx)
+        case .player(let center, let label, let radius):
+            drawToken(label, at: space.toView(center), radius: CGFloat(radius) * space.unit, color: style.color, in: ctx)
+        case .spotlight(let keys):
+            // Drawn as frozen at the playhead (`frozen(at:)`): one position.
+            guard keys.count == 1, let key = keys.first else { return }
+            drawSpotlight(at: space.toView(key.center), radius: CGFloat(key.radius) * space.unit,
+                          width: width, color: style.color, size: space.size, in: ctx)
         }
+    }
+
+    private static func drawToken(_ label: String, at c: CGPoint, radius r: CGFloat, color: AnnotationColor, in ctx: CGContext) {
+        ctx.setLineDash(phase: 0, lengths: [])
+        let disc = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+        ctx.fillEllipse(in: disc)
+        ctx.setShadow(offset: .zero, blur: 0, color: nil)
+        ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.9))
+        ctx.setLineWidth(max(1, r * 0.12))
+        ctx.strokeEllipse(in: disc.insetBy(dx: r * 0.06, dy: r * 0.06))
+        guard !label.isEmpty else { return }
+        let size = r * (label.count > 2 ? 0.75 : 1.0)
+        let font = CTFontCreateWithName("SFProText-Bold" as CFString, size, nil)
+        let ink = color.prefersDarkInk ? CGColor(gray: 0, alpha: 1) : CGColor(gray: 1, alpha: 1)
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
+        ]
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: label, attributes: attributes))
+        let bounds = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
+        ctx.saveGState()
+        ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+        ctx.textPosition = CGPoint(x: c.x - bounds.midX, y: c.y + bounds.midY)
+        CTLineDraw(line, ctx)
+        ctx.restoreGState()
+    }
+
+    private static func drawSpotlight(at c: CGPoint, radius r: CGFloat, width: CGFloat, color: AnnotationColor,
+                                      size: CGSize, in ctx: CGContext) {
+        let light = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: 0, color: nil)
+        ctx.addRect(CGRect(origin: .zero, size: size))
+        ctx.addEllipse(in: light)
+        ctx.setFillColor(CGColor(gray: 0, alpha: 0.38))
+        ctx.fillPath(using: .evenOdd)
+        ctx.restoreGState()
+        ctx.setLineDash(phase: 0, lengths: [])
+        ctx.strokeEllipse(in: light)
     }
 
     private static func applyDash(_ dash: StrokeDash, width: CGFloat, in ctx: CGContext) {
@@ -113,6 +159,7 @@ nonisolated enum AnnotationRenderer {
         halo.style.width = annotation.style.width + 8
         ctx.saveGState()
         ctx.setAlpha(0.35)
+        if case .spotlight = annotation.shape { return }
         if case .text = annotation.shape {
             ctx.setStrokeColor(CGColor(gray: 1, alpha: 1))
             ctx.setLineWidth(2)

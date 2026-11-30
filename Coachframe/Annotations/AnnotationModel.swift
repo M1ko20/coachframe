@@ -30,6 +30,9 @@ nonisolated enum AnnotationColor: String, Codable, CaseIterable, Sendable {
     }
 
     var cgColor: CGColor { CGColor(srgbRed: rgb.r, green: rgb.g, blue: rgb.b, alpha: 1) }
+
+    /// Light colours take black text (player numbers).
+    var prefersDarkInk: Bool { [.yellow, .white, .cyan, .green, .orange].contains(self) }
 }
 
 nonisolated struct AnnotationStyle: Codable, Hashable, Sendable {
@@ -52,6 +55,55 @@ nonisolated enum AnnotationShape: Codable, Hashable, Sendable {
     case circle(center: CGPoint, radius: Double)
     /// Top-left corner, text, font size in video units.
     case text(origin: CGPoint, string: String, fontSize: Double)
+    /// A player on the tactics board: filled disc with a number. Radius in video units.
+    case player(center: CGPoint, label: String, radius: Double)
+    /// A light on a moving player in a video: where they are over time (tracked).
+    case spotlight([SpotlightKey])
+}
+
+/// Where a spotlight is at one moment (playhead seconds).
+nonisolated struct SpotlightKey: Codable, Hashable, Sendable {
+    var time: Double
+    var center: CGPoint
+    /// Video units.
+    var radius: Double
+}
+
+nonisolated enum Spotlight {
+    /// After the last tracked position the light stays this long.
+    static let hold: Double = 0.6
+
+    /// The interpolated position at `time`, or nil when the light is off.
+    static func key(_ keys: [SpotlightKey], at time: Double) -> SpotlightKey? {
+        guard let first = keys.first, let last = keys.last,
+              time >= first.time - 0.001, time <= last.time + hold else { return nil }
+        guard let index = keys.firstIndex(where: { $0.time > time }) else { return last }
+        guard index > 0 else { return first }
+        let a = keys[index - 1], b = keys[index]
+        let t = (time - a.time) / max(b.time - a.time, 0.0001)
+        return SpotlightKey(time: time,
+                            center: CGPoint(x: a.center.x + (b.center.x - a.center.x) * t,
+                                            y: a.center.y + (b.center.y - a.center.y) * t),
+                            radius: a.radius + (b.radius - a.radius) * t)
+    }
+}
+
+extension Array where Element == Annotation {
+    /// The drawings as they look at `time`: each spotlight reduced to its one
+    /// position then (or left out when it is off). Renderers draw the result.
+    nonisolated func frozen(at time: Double) -> [Annotation] {
+        compactMap { annotation in
+            guard case .spotlight(let keys) = annotation.shape else { return annotation }
+            guard let key = Spotlight.key(keys, at: time) else { return nil }
+            var still = annotation
+            still.shape = .spotlight([key])
+            return still
+        }
+    }
+
+    nonisolated var hasSpotlights: Bool {
+        contains { if case .spotlight = $0.shape { true } else { false } }
+    }
 }
 
 nonisolated struct Annotation: Codable, Hashable, Identifiable, Sendable {
@@ -69,7 +121,12 @@ nonisolated struct Annotation: Codable, Hashable, Identifiable, Sendable {
 }
 
 nonisolated enum Tool: String, CaseIterable, Codable, Sendable {
-    case select, pen, line, arrow, circle, rect, text
+    case select, pen, line, arrow, circle, rect, text, player, spotlight
+
+    /// Tools on the tactics board (no video to track).
+    static let boardTools: [Tool] = allCases.filter { $0 != .spotlight }
+    /// Tools over a video.
+    static let videoTools: [Tool] = allCases.filter { $0 != .player }
 
     var systemImage: String {
         switch self {
@@ -80,15 +137,18 @@ nonisolated enum Tool: String, CaseIterable, Codable, Sendable {
         case .circle: "circle"
         case .rect: "rectangle"
         case .text: "textformat"
+        case .player: "person.crop.circle"
+        case .spotlight: "smallcircle.filled.circle"
         }
     }
 
-    var hasDash: Bool { self != .text && self != .select }
+    var hasDash: Bool { ![.text, .select, .player, .spotlight].contains(self) }
 
     static func defaultStyle(for tool: Tool) -> AnnotationStyle {
         switch tool {
         case .text: AnnotationStyle(color: .white, width: 6, dash: .solid)
-        case .circle, .rect: AnnotationStyle(color: .yellow, width: 6, dash: .solid)
+        case .circle, .rect, .spotlight: AnnotationStyle(color: .yellow, width: 6, dash: .solid)
+        case .player: AnnotationStyle(color: .blue, width: 6, dash: .solid)
         default: AnnotationStyle(color: .red, width: 6, dash: .solid)
         }
     }
@@ -102,4 +162,23 @@ nonisolated func textSize(forWidth width: Double) -> Double {
     case ..<12: 60
     default: 80
     }
+}
+
+/// Player token radius in video units for a style width (the width picker doubles as size).
+nonisolated func tokenRadius(forWidth width: Double) -> Double {
+    switch width {
+    case ..<4: 20
+    case ..<8: 26
+    case ..<12: 34
+    default: 44
+    }
+}
+
+/// The lowest number not yet used by a token of `color`.
+nonisolated func nextTokenLabel(in annotations: [Annotation], color: AnnotationColor) -> String {
+    let used = Set(annotations.compactMap { annotation -> Int? in
+        guard annotation.style.color == color, case .player(_, let label, _) = annotation.shape else { return nil }
+        return Int(label)
+    })
+    return String((1...).first { !used.contains($0) }!)
 }

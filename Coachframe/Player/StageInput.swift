@@ -139,14 +139,29 @@ final class StageInputView: UIView, UIGestureRecognizerDelegate {
 struct AnnotationCanvas: View {
     let interaction: AnnotationInteraction
     var showsSelection = true
+    /// Shown instead of the store's drawings (tactics board playback).
+    var override: [Annotation]?
 
     var body: some View {
-        Canvas { context, size in
-            context.withCGContext { ctx in
-                AnnotationRenderer.draw(interaction.visibleAnnotations, in: ctx, space: VideoSpace(size: size),
-                                        selected: showsSelection ? interaction.store.selectedID : nil)
+        let annotations = override ?? interaction.visibleAnnotations
+        Group {
+            if annotations.hasSpotlights {
+                // Spotlights move with the video: redraw every frame while there are any.
+                TimelineView(.animation) { _ in canvas(annotations) }
+            } else {
+                canvas(annotations)
             }
         }
         .allowsHitTesting(false)
+    }
+
+    private func canvas(_ annotations: [Annotation]) -> some View {
+        let shown = annotations.frozen(at: interaction.currentTime())
+        let selected = showsSelection && override == nil ? interaction.store.selectedID : nil
+        return Canvas { context, size in
+            context.withCGContext { ctx in
+                AnnotationRenderer.draw(shown, in: ctx, space: VideoSpace(size: size), selected: selected)
+            }
+        }
     }
 }
