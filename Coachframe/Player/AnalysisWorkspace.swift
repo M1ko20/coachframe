@@ -21,6 +21,11 @@ struct AnalysisWorkspace: View {
     @State private var showsHighlights = false
     @State private var trim: TrimSelection?
     @AppStorage("fingerDraws") private var fingerDraws = true
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.verticalSizeClass) private var heightClass
+
+    /// iPhone in portrait (or a narrow iPad window): fewer buttons in the bars, the rest in a menu.
+    private var isNarrow: Bool { widthClass == .compact }
 
     init(item: any Analyzable, onClose: @escaping () -> Void) {
         self.item = item
@@ -56,11 +61,11 @@ struct AnalysisWorkspace: View {
                             onDone: { Task { await endTrim(save: true) } })
                     Rectangle().fill(Theme.Palette.separator).frame(height: 1)
                 }
-                if showsScrubber {
+                if showsScrubber && heightClass != .compact {
                     FrameScrubber(controller: controller)
                         .frame(height: Theme.Size.scrubberHeight)
                 }
-                TransportBar(controller: controller)
+                TransportBar(controller: controller, isCompact: isNarrow)
             }
             .background(Theme.Palette.chrome)
         }
@@ -103,6 +108,76 @@ struct AnalysisWorkspace: View {
     // MARK: Top bar
 
     private var topBar: some View {
+        Group {
+            if isNarrow { narrowTopBar } else { wideTopBar }
+        }
+        .padding(.horizontal, Theme.Space.s)
+        .frame(height: Theme.Size.barHeight)
+        .background(Theme.Palette.chrome)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.Palette.separator).frame(height: 1) }
+    }
+
+    private var narrowTopBar: some View {
+        HStack(spacing: Theme.Space.xs) {
+            ToolButton(systemImage: "chevron.left", label: "Close") { close() }
+                .keyboardShortcut(.escape, modifiers: [])
+                .disabled(recorder.phase == .finishing)
+            Spacer(minLength: 0)
+            if recorder.isRecording || recorder.phase == .finishing {
+                recordingControls
+            } else if trim == nil {
+                ToolButton(systemImage: "record.circle", label: "Record analysis") { startRecording() }
+                    .keyboardShortcut("r", modifiers: [])
+                    .disabled(!controller.isReady || recorder.phase != .idle)
+                ToolButton(systemImage: "square.and.arrow.up", label: "Export video") { ExportCenter.shared.export(item) }
+                    .keyboardShortcut("e", modifiers: .command)
+                    .disabled(!controller.isReady || ExportCenter.shared.isBusy)
+                moreMenu
+            }
+            ToolButton(systemImage: "pencil.tip.crop.circle", label: showsTools ? "Hide drawing tools" : "Show drawing tools",
+                       isActive: showsTools, activeStyle: .tinted) { withAnimation(.snappy(duration: 0.2)) { showsTools.toggle() } }
+                .keyboardShortcut("d", modifiers: [])
+        }
+    }
+
+    /// Everything the narrow bar has no room for.
+    private var moreMenu: some View {
+        Menu {
+            if let match = markerMatch {
+                Section("Add marker") {
+                    ForEach(MarkerKind.allCases, id: \.self) { kind in
+                        Button { addMarker(kind, to: match) } label: {
+                            Label(String(localized: kind.label), systemImage: kind.systemImage)
+                        }
+                    }
+                }
+                if item is Match {
+                    Button { showsHighlights = true } label: { Label("Create highlights", systemImage: "film.stack") }
+                }
+            }
+            Section {
+                if let clip = item as? Clip, clip.playWindow != nil {
+                    Button { Task { await beginTrim(clip) } } label: { Label("Trim clip", systemImage: "scissors") }
+                        .disabled(!controller.isReady)
+                }
+                Toggle(isOn: Binding(get: { !fingerDraws }, set: { fingerDraws = !$0 })) {
+                    Label("Draw only with Apple Pencil", systemImage: "applepencil")
+                }
+                if heightClass != .compact {
+                    Toggle(isOn: $showsScrubber) { Label("Frame scrubber", systemImage: "ruler") }
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Theme.Palette.textPrimary)
+                .frame(width: Theme.Size.touch, height: Theme.Size.touch)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("More"))
+    }
+
+    private var wideTopBar: some View {
         HStack(spacing: Theme.Space.s) {
             ToolButton(systemImage: "chevron.left", label: "Close") { close() }
                 .keyboardShortcut(.escape, modifiers: [])
@@ -143,10 +218,6 @@ struct AnalysisWorkspace: View {
                        isActive: showsScrubber, activeStyle: .tinted) { showsScrubber.toggle() }
                 .keyboardShortcut("s", modifiers: [])
         }
-        .padding(.horizontal, Theme.Space.s)
-        .frame(height: Theme.Size.barHeight)
-        .background(Theme.Palette.chrome)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.Palette.separator).frame(height: 1) }
     }
 
     private var recordingControls: some View {

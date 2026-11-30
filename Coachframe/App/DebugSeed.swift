@@ -60,7 +60,7 @@ enum DebugSeed {
                 }
             }
             if defaults.bool(forKey: "startLive") {
-                startLive(LiveSession(source: FileVideoSource(url: source(path)), title: "Debug live", context: context))
+                startLive(LiveSession(source: FileVideoSource(url: source(path)), title: String(localized: "League match"), context: context))
                 return
             }
         }

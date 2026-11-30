@@ -23,6 +23,15 @@
 				<string>85F4.1</string>
 			</array>
 		</dict>
+		<!-- System uptime: how long since the live camera sent its last frame (stall warning). -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
 		<!-- UserDefaults: the app's own settings. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>

@@ -146,6 +146,10 @@ CoachframeTests/
 - Taktická tabule (`Board`): hřiště kreslí `RinkRenderer` (40 × 20 m podle IFF)
   pro obrazovku, export PNG i nahraný rozbor. Kresby používají stejné nástroje
   a souřadnice jako video, poměr stran je `RinkRenderer.size` (42 × 22 m včetně okraje).
+  Na vysoké ploše (telefon nebo iPad na výšku) se hřiště otočí o 90° doprava, aby bylo co
+  největší (`BoardLayout`, převod dotyků je v testech). Kresby se ukládají pořád v neotočených souřadnicích.
+- Úzká šířka (`horizontalSizeClass == .compact`, iPhone na výšku): rozbor má méně tlačítek
+  a zbytek v menu „…“, živý režim má obraz nahoře a ovládání pod ním.
 
 ### Knihovna a sdílení
 - SwiftData modely: `Match` (zápas, soupeř, datum, zdroj), `Clip` (odkaz na

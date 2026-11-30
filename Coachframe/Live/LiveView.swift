@@ -153,18 +153,42 @@ struct LiveView: View {
     @State private var makingClip = false
     @State private var confirmsFinish = false
     @State private var markerFlash: MarkerKind?
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.verticalSizeClass) private var heightClass
+
+    private var preview: some View {
+        LivePreview(layer: session.preview)
+            .overlay(alignment: .topLeading) { statusWarnings.padding(Theme.Space.m) }
+    }
 
     var body: some View {
         @Bindable var session = session
         VStack(spacing: 0) {
             topBar
-            HStack(spacing: 0) {
-                LivePreview(layer: session.preview)
-                    .overlay(alignment: .topLeading) { statusWarnings.padding(Theme.Space.m) }
-                Rectangle().fill(Theme.Palette.separator).frame(width: 1)
-                benchPanel
+            if widthClass == .compact {
+                // iPhone in portrait: picture on top, bench controls below.
+                VStack(spacing: 0) {
+                    preview.aspectRatio(16 / 9, contentMode: .fit)
+                    Rectangle().fill(Theme.Palette.separator).frame(height: 1)
+                    benchPanel(showsClips: true)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .background(Theme.Palette.chrome)
+                }
+            } else {
+                HStack(spacing: 0) {
+                    preview
+                    Rectangle().fill(Theme.Palette.separator).frame(width: 1)
+                    Group {
+                        if heightClass == .compact {
+                            // iPhone in landscape: the panel scrolls; clips open by themselves.
+                            ScrollView(showsIndicators: false) { benchPanel(showsClips: false) }
+                        } else {
+                            benchPanel(showsClips: true)
+                        }
+                    }
                     .frame(width: 320)
                     .background(Theme.Palette.chrome)
+                }
             }
         }
         .background(Theme.Palette.stage)
@@ -280,7 +304,7 @@ struct LiveView: View {
 
     // MARK: Bench panel
 
-    private var benchPanel: some View {
+    private func benchPanel(showsClips: Bool) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             clipButton
             lengthPicker
@@ -293,11 +317,13 @@ struct LiveView: View {
                     markerButton(kind)
                 }
             }
-            Text("Clips")
-                .font(Theme.Font.caption)
-                .foregroundStyle(Theme.Palette.textSecondary)
-                .padding(.top, Theme.Space.s)
-            clipList
+            if showsClips {
+                Text("Clips")
+                    .font(Theme.Font.caption)
+                    .foregroundStyle(Theme.Palette.textSecondary)
+                    .padding(.top, Theme.Space.s)
+                clipList
+            }
         }
         .padding(Theme.Space.l)
         .disabled(session.state != .recording)

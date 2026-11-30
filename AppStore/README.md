@@ -3,10 +3,12 @@
 Co je v appce hotové:
 
 - ikona 1024×1024 (`scripts/make_icon.py`);
-- privacy manifest (`PrivacyInfo.xcprivacy`);
+- privacy manifest (`PrivacyInfo.xcprivacy`): místo na disku, uptime systému, UserDefaults;
 - deklarace šifrování (`ITSAppUsesNonExemptEncryption = NO`);
 - texty oprávnění cs/en;
-- iPad a iPhone (iPhone hlavně jako kamera pro iPad), kategorie Sport;
+- iPad a iPhone (iPhone hlavně jako kamera pro iPad), kategorie Sport. Na iPhonu je rozbor,
+  živý režim i tabule přizpůsobené úzké obrazovce (tabule se na výšku otočí);
+- verze `1.0` (build `1`);
 - release build bez ladicího kódu.
 
 Zbývá udělat ručně tohle, v tomto pořadí.
@@ -45,13 +47,27 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 | Cena | podle tebe |
 | Dostupnost na Macu | doporučuji vypnout („iPad app on Mac“), na Macu to není vyzkoušené |
 
+### Další povinná pole v App Store Connect
+- **Copyright:** `2026 <tvoje jméno>`.
+- **Content Rights:** appka neobsahuje obsah třetích stran („No“).
+- **Digital Services Act (EU):** App Store Connect › Business › nastavit, jestli jsi „trader“ (obchodník).
+  Pro placenou appku nebo podnikání to je „trader“ a tvoje kontaktní údaje se v EU zobrazí v App Storu.
+  Pro zdarma a bez podnikání můžeš zvolit „non-trader“. Bez vyplnění se appka v EU nezveřejní.
+- **App Review Information:** jméno, telefon a e-mail pro recenzenta (vidí je jen Apple),
+  „Sign-in required“ vypnuté.
+- **Dostupnost na Apple Vision Pro a Macu:** vypnout, není to tam vyzkoušené.
+- **Demo video pro recenzenta (doporučeno):** krátké natočení iPhonu jako kamery pro iPad
+  (recenzent obvykle nemá dvě zařízení). Nahrát na YouTube jako „neveřejné“ a odkaz dát do poznámek.
+
 ### Ochrana soukromí aplikace
 - **Data Not Collected.** Vývojář nic nesbírá. Videa zůstávají v zařízení a v iCloudu uživatelů (CloudKit),
   ke kterému vývojář nemá přístup. Odpovídá tomu i `PrivacyInfo.xcprivacy`.
 
 ### Věkové hodnocení
 - Všechny kategorie obsahu: **žádné**.
-- Uživatelský obsah: **ano, ale jen v soukromých týmech s pozvanými lidmi**, není nic veřejného.
+- Uživatelský obsah / komunikace: **ne veřejně**. Sdílení je jen v soukromých týmech mezi pozvanými trenéry,
+  žádný chat, žádný veřejný profil ani vyhledávání lidí.
+- Webový prohlížeč, hazard, reklamy, nákupy v aplikaci: ne.
 - Výsledek by měl být 4+.
 
 ### Texty: čeština
@@ -137,19 +153,24 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 ## 5. Screenshoty
 
 App Store vyžaduje iPad 13" (2064×2752) a protože appka běží i na iPhonu, také iPhone 6,9" (1320×2868).
-Na iPhonu stačí sidebar, režim kamery a knihovna. Vygeneruješ je ze **skutečného** záznamu zápasu:
+Vygeneruješ je ze **skutečného** záznamu zápasu (testovací barevné pruhy by recenzent mohl odmítnout
+jako „nepředstavují appku v používání“):
 
 ```sh
-scripts/screenshots.sh ~/Movies/zapas.mp4     # → AppStore/screenshots/{cs,en}/
+scripts/screenshots.sh ~/Movies/zapas.mp4     # → AppStore/screenshots/{ipad,iphone}/{cs,en}/
 ```
 
-Vzniknou tři: knihovna, rozbor s kresbami a živý režim. Do gitu se necommitují.
+Na iPadu vzniknou čtyři (knihovna, rozbor s kresbami, živý režim, tabule), na iPhonu navíc režim kamery.
+Do gitu se necommitují. V App Store Connect nahraj češtinu i angličtinu zvlášť.
 
 ## 6. Build a odeslání
 
 - [ ] Xcode › Product › Archive (schéma Coachframe, zařízení „Any iOS Device“).
 - [ ] Organizer › Distribute App › App Store Connect › Upload.
 - [ ] Nejdřív TestFlight: vyzkoušet na iPadu včetně Týmů s produkčním iCloudem.
+- [ ] Na skutečném iPhonu projít všechno, co recenzent zkusí: knihovnu, import videa, rozbor, tabuli
+      na výšku i na šířku, nahrání zápasu kamerou iPhonu a „Použít jako kameru“.
+      Pád nebo nefunkční tlačítko = zamítnutí (Guideline 2.1).
 - [ ] V App Store Connect přiřadit build, vyplnit všechno výše a odeslat ke schválení.
 
 Před každou další verzí zvýšit `MARKETING_VERSION` nebo `CURRENT_PROJECT_VERSION` v `project.yml`.

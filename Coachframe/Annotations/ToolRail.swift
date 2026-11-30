@@ -8,6 +8,16 @@ struct ToolRail: View {
     @State private var showsStyle = false
 
     var body: some View {
+        // A short stage (iPhone in landscape) scrolls the rail instead of clipping it.
+        ViewThatFits(in: .vertical) {
+            column(fill: true)
+            ScrollView(.vertical, showsIndicators: false) { column(fill: false) }
+        }
+        .frame(width: Theme.Size.touch + Theme.Space.s * 2)
+        .background(Theme.Palette.chrome)
+    }
+
+    private func column(fill: Bool) -> some View {
         VStack(spacing: Theme.Space.xs) {
             ForEach(Tool.allCases, id: \.self) { tool in
                 ToolButton(systemImage: tool.systemImage, label: tool.label, isActive: tools.tool == tool) {
@@ -39,7 +49,7 @@ struct ToolRail: View {
                     .presentationCompactAdaptation(.popover)
             }
 
-            Spacer(minLength: Theme.Space.s)
+            if fill { Spacer(minLength: Theme.Space.s) }
 
             ToolButton(systemImage: "arrow.uturn.backward", label: "Undo") { store.undo() }
                 .disabled(!store.canUndo)
@@ -57,8 +67,6 @@ struct ToolRail: View {
         }
         .padding(.vertical, Theme.Space.s)
         .padding(.horizontal, Theme.Space.xs)
-        .frame(width: Theme.Size.touch + Theme.Space.s * 2)
-        .background(Theme.Palette.chrome)
     }
 
     /// With the select tool and a selection, the style controls edit that drawing.

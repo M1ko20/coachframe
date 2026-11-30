@@ -3,13 +3,17 @@ import SwiftUI
 /// Play/pause, frame and 5 s steps, speed, A–B loop and the timecode.
 struct TransportBar: View {
     @Bindable var controller: PlayerController
+    /// Narrow screens drop the 5 s jumps and the loop (frame steps and the timeline cover them).
+    var isCompact = false
 
     private static let rates: [Float] = [0.25, 0.5, 1, 1.5, 2]
 
     var body: some View {
         HStack(spacing: Theme.Space.xs) {
-            ToolButton(systemImage: "gobackward.5", label: "Back 5 seconds") { controller.seek(by: -5) }
-                .keyboardShortcut(.leftArrow, modifiers: .shift)
+            if !isCompact {
+                ToolButton(systemImage: "gobackward.5", label: "Back 5 seconds") { controller.seek(by: -5) }
+                    .keyboardShortcut(.leftArrow, modifiers: .shift)
+            }
             RepeatButton(systemImage: "backward.frame", label: "Previous frame") { controller.step(frames: -1) }
                 .keyboardShortcut(.leftArrow, modifiers: [])
             ToolButton(
@@ -20,21 +24,22 @@ struct TransportBar: View {
                 .keyboardShortcut(.space, modifiers: [])
             RepeatButton(systemImage: "forward.frame", label: "Next frame") { controller.step(frames: 1) }
                 .keyboardShortcut(.rightArrow, modifiers: [])
-            ToolButton(systemImage: "goforward.5", label: "Forward 5 seconds") { controller.seek(by: 5) }
-                .keyboardShortcut(.rightArrow, modifiers: .shift)
-
-            BarDivider()
+            if !isCompact {
+                ToolButton(systemImage: "goforward.5", label: "Forward 5 seconds") { controller.seek(by: 5) }
+                    .keyboardShortcut(.rightArrow, modifiers: .shift)
+                BarDivider()
+            }
 
             TimecodeLabel(controller: controller)
                 .fixedSize()
-                .padding(.horizontal, Theme.Space.s)
+                .padding(.horizontal, isCompact ? Theme.Space.xs : Theme.Space.s)
 
-            Spacer(minLength: Theme.Space.s)
+            Spacer(minLength: isCompact ? 0 : Theme.Space.s)
 
-            loopButton
+            if !isCompact { loopButton }
             rateMenu
         }
-        .padding(.horizontal, Theme.Space.m)
+        .padding(.horizontal, isCompact ? Theme.Space.s : Theme.Space.m)
         .frame(height: Theme.Size.barHeight + 8)
     }
 

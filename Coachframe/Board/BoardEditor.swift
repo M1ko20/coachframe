@@ -136,17 +136,19 @@ struct BoardEditor: View {
 
     private var stage: some View {
         GeometryReader { geo in
-            let rect = VideoFit.rect(for: RinkRenderer.size, in: geo.size)
+            let layout = BoardLayout(stage: geo.size)
             ZStack(alignment: .topLeading) {
                 Theme.Palette.stage
-                BoardPreview(annotations: [])
-                    .frame(width: rect.width, height: rect.height)
-                    .offset(x: rect.minX, y: rect.minY)
-                AnnotationCanvas(interaction: interaction)
-                    .frame(width: rect.width, height: rect.height)
-                    .offset(x: rect.minX, y: rect.minY)
+                ZStack(alignment: .topLeading) {
+                    BoardPreview(annotations: [])
+                    AnnotationCanvas(interaction: interaction)
+                }
+                .frame(width: layout.board.width, height: layout.board.height)
+                .rotationEffect(layout.isRotated ? .degrees(90) : .zero)
+                .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                .allowsHitTesting(false)
                 StageInput(
-                    onTouch: { handle($0, rect: rect) },
+                    onTouch: { handle($0, layout: layout) },
                     onPinch: { _, _ in },
                     onPan: { _ in }
                 )
@@ -155,9 +157,9 @@ struct BoardEditor: View {
         .padding(Theme.Space.l)
     }
 
-    private func handle(_ touch: StageTouch, rect: CGRect) {
-        let point = CGPoint(x: touch.location.x - rect.minX, y: touch.location.y - rect.minY)
-        let space = VideoSpace(size: rect.size)
+    private func handle(_ touch: StageTouch, layout: BoardLayout) {
+        let point = layout.boardPoint(touch.location)
+        let space = VideoSpace(size: layout.board)
         switch touch.phase {
         case .began:
             guard touch.isPencil || fingerDraws else { return }
@@ -222,5 +224,31 @@ struct BoardEditor: View {
         } else {
             onClose()
         }
+    }
+}
+
+/// Where the rink sits on the stage. On a tall stage (iPhone or iPad in portrait)
+/// the rink is turned a quarter clockwise so it fills as much of the screen as it can.
+struct BoardLayout: Equatable {
+    let stage: CGSize
+    /// The rink's own size on screen before turning.
+    let board: CGSize
+    let isRotated: Bool
+
+    init(stage: CGSize) {
+        self.stage = stage
+        let upright = VideoFit.rect(for: RinkRenderer.size, in: stage).size
+        let turned = VideoFit.rect(for: RinkRenderer.size, in: CGSize(width: stage.height, height: stage.width)).size
+        isRotated = turned.width * turned.height > upright.width * upright.height * 1.01
+        board = isRotated ? turned : upright
+    }
+
+    /// A stage point in the rink's own (unturned) coordinates.
+    func boardPoint(_ point: CGPoint) -> CGPoint {
+        let dx = point.x - stage.width / 2
+        let dy = point.y - stage.height / 2
+        // Undo a 90° clockwise turn: screen (x, y) comes from board (y, -x).
+        let (x, y) = isRotated ? (dy, -dx) : (dx, dy)
+        return CGPoint(x: x + board.width / 2, y: y + board.height / 2)
     }
 }

@@ -45,7 +45,9 @@ struct CameraModeView: View {
         .persistentSystemOverlays(.hidden)
         .alert(Text("Connect to \(invitingName)?"),
                isPresented: Binding(get: { broadcaster?.invitation != nil },
-                                    set: { if !$0 { broadcaster?.invitation?.respond(false) } })) {
+                                    // Answered only by the buttons: SwiftUI may clear the binding before
+                                    // running "Allow", which would decline the connection first.
+                                    set: { _ in })) {
             Button("Decline", role: .cancel) { broadcaster?.invitation?.respond(false) }
             Button("Allow") { broadcaster?.invitation?.respond(true) }
         } message: {

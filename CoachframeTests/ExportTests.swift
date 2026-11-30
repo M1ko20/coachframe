@@ -179,3 +179,25 @@ struct TrimSelectionTests {
         #expect(trim.fileRange == 85...145)
     }
 }
+
+@MainActor
+struct BoardLayoutTests {
+    @Test func wideStageKeepsTheRinkFlat() {
+        let layout = BoardLayout(stage: CGSize(width: 1000, height: 600))
+        #expect(!layout.isRotated)
+        #expect(layout.boardPoint(CGPoint(x: 500, y: 300)) == CGPoint(x: layout.board.width / 2, y: layout.board.height / 2))
+    }
+
+    @Test func tallStageTurnsTheRinkAndMapsTouches() {
+        let layout = BoardLayout(stage: CGSize(width: 400, height: 800))
+        #expect(layout.isRotated)
+        // Turned clockwise: the rink's left end is at the top of the screen.
+        let top = layout.boardPoint(CGPoint(x: 200, y: 400 - layout.board.width / 2))
+        #expect(abs(top.x) < 0.001)
+        #expect(abs(top.y - layout.board.height / 2) < 0.001)
+        // The rink's top edge is on the right of the screen.
+        let right = layout.boardPoint(CGPoint(x: 200 + layout.board.height / 2, y: 400))
+        #expect(abs(right.x - layout.board.width / 2) < 0.001)
+        #expect(abs(right.y) < 0.001)
+    }
+}
