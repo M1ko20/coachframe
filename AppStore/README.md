@@ -6,7 +6,7 @@ Co je v appce hotové:
 - privacy manifest (`PrivacyInfo.xcprivacy`);
 - deklarace šifrování (`ITSAppUsesNonExemptEncryption = NO`);
 - texty oprávnění cs/en;
-- jen iPad, kategorie Sport;
+- iPad a iPhone (iPhone hlavně jako kamera pro iPad), kategorie Sport;
 - release build bez ladicího kódu.
 
 Zbývá udělat ručně tohle, v tomto pořadí.
@@ -36,7 +36,7 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 
 | Pole | Hodnota |
 |---|---|
-| Platforma | iOS (jen iPad) |
+| Platforma | iOS (iPad i iPhone) |
 | Název | `Coachframe` (při vyhledávání 30. 11. 2026 volný; jistotu dá až založení appky). Záloha: `Coachframe: Video Coach` |
 | Primární jazyk | čeština |
 | Bundle ID | viz bod 1 |
@@ -65,14 +65,17 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > Coachframe je nástroj na rozbor videa pro trenéry. Je postavený pro iPad a Apple Pencil.
 >
 > ŽIVĚ NA STŘÍDAČCE
-> • Nahrávejte zápas kamerou iPadu nebo USB-C kamerou
+> • Nahrávejte zápas kamerou iPadu, USB-C kamerou nebo iPhonem na tribuně (bezdrátově, bez internetu)
 > • Jedním klepnutím přehrajete posledních 10, 20, 30 nebo 60 sekund a nahrávání přitom běží dál
 > • Rychlé značky: gól, šance, chyba, přesilovka, oslabení
 > • Celý zápas i všechny klipy se ukládají průběžně
 >
 > ROZBOR
-> • Krokování po jednotlivých snímcích, zpomalení až na 0,25×, opakování úseku
+> • Krokování po jednotlivých snímcích, zpomalení až na 0,25×, opakování úseku, přiblížení
 > • Kreslení přímo do videa: čáry, šipky, kruhy, obdélníky, text, volná čára
+> • Nahrajte rozbor se svým hlasem a pošlete ho hráčům jako video
+> • Sestřih ze značek jedním klepnutím (všechny góly, oslabení…)
+> • Taktická tabule s florbalovým hřištěm
 > • Ovládání prstem i Apple Pencilem, klávesové zkratky
 >
 > TRENÉRSKÝ TÝM
@@ -96,14 +99,17 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > Coachframe is a video analysis tool for coaches, built for iPad and Apple Pencil.
 >
 > LIVE ON THE BENCH
-> • Record the match with the iPad camera or a USB-C camera
+> • Record the match with the iPad camera, a USB-C camera or an iPhone in the stands (wireless, no internet needed)
 > • One tap replays the last 10, 20, 30 or 60 seconds while recording continues
 > • Quick markers: goal, chance, mistake, power play, penalty kill
 > • The whole match and every clip are saved as you go
 >
 > ANALYSIS
-> • Frame-by-frame stepping, slow motion down to 0.25×, loops
+> • Frame-by-frame stepping, slow motion down to 0.25×, loops, zoom
 > • Draw on the video: lines, arrows, circles, rectangles, text, freehand
+> • Record an analysis with your voice and send it to players as a video
+> • Highlight reels from your markers in one tap (all goals, penalty kills…)
+> • Tactics board with a floorball rink
 > • Finger, Apple Pencil and keyboard shortcuts
 >
 > COACHING STAFF
@@ -122,13 +128,16 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > Live mode: tap “Record a match” at the bottom of the sidebar and choose the built-in camera. If you cannot point
 > the camera at anything useful, choose “Video file as camera” and pick any video: it plays as a live camera feed.
 > Tap “Replay” to open the last seconds while recording continues.
+> iPhone as camera: open the app on an iPhone, tap “Use as camera”, then on the iPad choose “Record a match” and pick
+> the iPhone; confirm on the iPhone. This needs two devices; the connection is direct (Multipeer Connectivity).
 > Teams use the reviewer's own iCloud account (CloudKit sharing). Create a team in the sidebar, then touch and hold
 > a video and choose “Share to team”. Inviting needs a second Apple ID; all data stays in iCloud and the developer
 > has no server.
 
 ## 5. Screenshoty
 
-App Store vyžaduje iPad 13" (2064×2752). Vygeneruješ je ze **skutečného** záznamu zápasu:
+App Store vyžaduje iPad 13" (2064×2752) a protože appka běží i na iPhonu, také iPhone 6,9" (1320×2868).
+Na iPhonu stačí sidebar, režim kamery a knihovna. Vygeneruješ je ze **skutečného** záznamu zápasu:
 
 ```sh
 scripts/screenshots.sh ~/Movies/zapas.mp4     # → AppStore/screenshots/{cs,en}/

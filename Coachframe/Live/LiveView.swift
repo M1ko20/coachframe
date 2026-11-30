@@ -1,4 +1,5 @@
 import AVFoundation
+import MultipeerConnectivity
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
@@ -13,9 +14,11 @@ struct LiveSetupView: View {
     @State private var selection: SourceChoice?
     @State private var testFile: URL?
     @State private var showsFileImporter = false
+    @State private var browser = CameraBrowser()
 
     enum SourceChoice: Hashable {
         case camera(CaptureVideoSource.Camera)
+        case peer(MCPeerID)
         case file
     }
 
@@ -34,14 +37,22 @@ struct LiveSetupView: View {
                                   detail: camera.isExternal ? Text("USB-C camera") : Text("Built-in camera"),
                                   systemImage: camera.isExternal ? "web.camera" : "camera")
                     }
+                    ForEach(browser.cameras, id: \.self) { peer in
+                        choiceRow(.peer(peer), title: Text(verbatim: peer.displayName),
+                                  detail: Text("Camera of a nearby device"),
+                                  systemImage: "iphone.radiowaves.left.and.right")
+                    }
                     choiceRow(.file, title: Text("Video file as camera"),
                               detail: Text(testFile?.lastPathComponent ?? String(localized: "For trying the live mode without a camera")),
                               systemImage: "film")
                 } header: {
                     Text("Source")
                 } footer: {
-                    if cameras.isEmpty {
-                        Text("No camera found. Connect a USB-C camera or use a video file.")
+                    VStack(alignment: .leading, spacing: Theme.Space.s) {
+                        if cameras.isEmpty {
+                            Text("No camera found. Connect a USB-C camera or use a video file.")
+                        }
+                        Text("To use an iPhone as the camera, open Coachframe on it and choose Use as camera. Both devices need Wi-Fi and Bluetooth on; no network is needed.")
                     }
                 }
             }
@@ -69,7 +80,12 @@ struct LiveSetupView: View {
                     selection = .file
                 }
             }
+            .onDisappear {
+                // A chosen phone keeps the browser: the source needs it to connect.
+                if case .peer = selection {} else { browser.stop() }
+            }
             .onAppear {
+                browser.start()
                 if selection == nil, let first = cameras.first { selection = .camera(first) }
                 #if DEBUG
                 if let path = UserDefaults.standard.string(forKey: "seedVideo") {
@@ -83,7 +99,7 @@ struct LiveSetupView: View {
 
     private var canStart: Bool {
         switch selection {
-        case .camera: true
+        case .camera, .peer: true
         case .file: testFile != nil
         case nil: false
         }
@@ -120,6 +136,7 @@ struct LiveSetupView: View {
             : name
         switch selection {
         case .camera(let camera): onStart(CaptureVideoSource(camera: camera), matchTitle)
+        case .peer(let peer): onStart(PeerVideoSource(browser: browser, peer: peer), matchTitle)
         case .file: if let testFile { onStart(FileVideoSource(url: testFile), matchTitle) }
         case nil: break
         }

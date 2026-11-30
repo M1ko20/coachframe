@@ -153,3 +153,66 @@ struct LiveRecoveryTests {
         #expect(current.isLiveRecording)
     }
 }
+
+struct CameraPacketTests {
+    @Test func roundTripsKeyframeWithParameterSets() {
+        let packet = CameraPacket(time: 123_456_789_012, isKeyframe: true,
+                                  parameterSets: [Data([0x67, 1, 2, 3]), Data([0x68, 9])], payload: Data(repeating: 7, count: 5000))
+        #expect(CameraPacket(packet.encoded()) == packet)
+    }
+
+    @Test func roundTripsDeltaFrameWithoutParameterSets() {
+        let packet = CameraPacket(time: -5, isKeyframe: false, parameterSets: [Data([1])], payload: Data([1, 2, 3]))
+        #expect(packet.parameterSets.isEmpty)
+        #expect(CameraPacket(packet.encoded()) == packet)
+    }
+
+    @Test func rejectsGarbage() {
+        #expect(CameraPacket(Data()) == nil)
+        #expect(CameraPacket(Data([0x00, 1, 2, 3])) == nil)
+        var truncated = CameraPacket(time: 1, isKeyframe: true, parameterSets: [Data(repeating: 1, count: 40)], payload: Data()).encoded()
+        truncated.removeLast(10)
+        #expect(CameraPacket(truncated) == nil)
+    }
+}
+
+/// Phone side → iPad side without the network: camera frames are encoded,
+/// packed, unpacked and recorded without re-encoding.
+struct PhoneCameraPipelineTests {
+    @Test func encodedFramesAreRecordedWithoutReencoding() async throws {
+        nonisolated final class Collected: @unchecked Sendable {
+            let lock = NSLock()
+            var packets: [Data] = []
+        }
+        let collected = Collected()
+        let encoder = H264Encoder { packet in collected.lock.withLock { collected.packets.append(packet.encoded()) } }
+        let start = CMTime(value: 60_000, timescale: 30)
+        for i in 0..<90 {
+            let time = CMTimeAdd(start, CMTime(value: CMTimeValue(i), timescale: 30))
+            if let frame = SegmentWriterTests.frame(at: time, index: i) { encoder.encode(frame) }
+        }
+        encoder.stop()
+        let packets = collected.lock.withLock { collected.packets }
+        #expect(packets.count >= 85)
+        #expect(CameraPacket(packets[0])?.isKeyframe == true)
+
+        let url = FileManager.default.temporaryDirectory.appending(path: "peer-test-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = SegmentWriter(fileURL: url)
+        writer.prepare(expectsAudio: false)
+        var depacketizer = H264Depacketizer()
+        let now = hostNow()
+        for data in packets {
+            let packet = try #require(CameraPacket(data))
+            if let sample = depacketizer.sample(from: packet, now: now) {
+                #expect(sample.imageBuffer == nil)
+                writer.append(sample, kind: .video)
+            }
+            try await Task.sleep(for: .milliseconds(3))
+        }
+        await writer.finish()
+        #expect(writer.error == nil)
+        let duration = await MediaStore.duration(of: url)
+        #expect(duration > 2.5)
+    }
+}

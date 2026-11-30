@@ -29,12 +29,14 @@ targets:
       path: Coachframe/Info.plist
       properties:
         CKSharingSupported: true
+        # Multipeer camera link (CameraLink.serviceType).
+        NSBonjourServices: [_cf-camera._tcp, _cf-camera._udp]
         # Only Apple's own HTTPS/CloudKit encryption: exempt, no export paperwork.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cz.mikolas.coachframe
-        TARGETED_DEVICE_FAMILY: "2"
+        TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -44,6 +46,8 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Coachframe connects to a nearby iPhone or iPad used as the match camera."
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSCameraUsageDescription: "Coachframe records the match so you can replay the last seconds as a clip."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Coachframe records the sound of the match and your voice when you record an analysis."

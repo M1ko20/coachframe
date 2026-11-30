@@ -22,5 +22,10 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_cf-camera._tcp</string>
+		<string>_cf-camera._udp</string>
+	</array>
 </dict>
 </plist>

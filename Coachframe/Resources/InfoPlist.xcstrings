@@ -59,6 +59,24 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Privacy - Local Network Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coachframe se připojuje k iPhonu nebo iPadu poblíž, který slouží jako kamera na zápas."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Coachframe connects to a nearby iPhone or iPad used as the match camera."
+          }
+        }
+      }
     }
   }
 }

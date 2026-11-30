@@ -33,10 +33,12 @@ enum OpenItem: Identifiable {
 
 struct RootView: View {
     @Environment(\.modelContext) private var context
-    @State private var selection: SidebarItem? = .matches
+    /// On a phone the app is mostly the camera for an iPad, so it opens on the sidebar with that button.
+    @State private var selection: SidebarItem? = UIDevice.current.userInterfaceIdiom == .phone ? nil : .matches
     @State private var open: OpenItem?
     @State private var openBoard: Board?
     @State private var showsLiveSetup = false
+    @State private var showsCameraMode = false
     @State private var showsNewTeam = false
     @State private var live: LiveSession?
     @State private var teams = TeamStore.shared
@@ -72,6 +74,9 @@ struct RootView: View {
         .sheet(isPresented: $showsNewTeam) {
             NewTeamSheet { team in selection = .team(team.id) }
         }
+        .fullScreenCover(isPresented: $showsCameraMode) {
+            CameraModeView { showsCameraMode = false }
+        }
         .fullScreenCover(item: $live) { session in
             LiveView(session: session) { live = nil }
         }
@@ -86,7 +91,8 @@ struct RootView: View {
             await teams.refresh()
         }
         #if DEBUG
-        .task { await DebugSeed.run(context: context, open: { open = $0 }, openBoard: { openBoard = $0 }, startLive: { live = $0 }) }
+        .task { await DebugSeed.run(context: context, open: { open = $0 }, openBoard: { openBoard = $0 },
+                                     openCameraMode: { showsCameraMode = true }, startLive: { live = $0 }) }
         #endif
     }
 
@@ -125,6 +131,19 @@ struct RootView: View {
         .background(Theme.Palette.chrome)
         .refreshable { await teams.refresh() }
         .safeAreaInset(edge: .bottom) {
+            VStack(spacing: Theme.Space.s) {
+            Button { showsCameraMode = true } label: {
+                HStack(spacing: Theme.Space.s) {
+                    Image(systemName: "iphone.radiowaves.left.and.right")
+                        .foregroundStyle(Theme.Palette.textSecondary)
+                    Text("Use as camera").font(Theme.Font.label)
+                    Spacer()
+                }
+                .padding(.horizontal, Theme.Space.l)
+                .frame(maxWidth: .infinity, minHeight: Theme.Size.touch)
+                .foregroundStyle(Theme.Palette.textPrimary)
+            }
+            .buttonStyle(.plain)
             Button { showsLiveSetup = true } label: {
                 HStack(spacing: Theme.Space.s) {
                     Circle().fill(Theme.Palette.recording).frame(width: 10, height: 10)
@@ -137,6 +156,7 @@ struct RootView: View {
                 .background(Theme.Palette.control, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
             }
             .buttonStyle(.plain)
+            }
             .padding(Theme.Space.l)
         }
     }

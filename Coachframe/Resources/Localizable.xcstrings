@@ -71,6 +71,16 @@
         }
       }
     },
+    "Allow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povolit"
+          }
+        }
+      }
+    },
     "Analysis saved to Clips.": {
       "localizations": {
         "cs": {
@@ -187,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přístup ke kameře je vypnutý. Zapněte ho v Nastavení › Coachframe."
+          }
+        }
+      }
+    },
+    "Camera of a nearby device": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera zařízení poblíž"
           }
         }
       }
@@ -324,6 +344,16 @@
         }
       }
     },
+    "Connect to %@?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojit k zařízení %@?"
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "cs": {
@@ -360,6 +390,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tyrkysová"
+          }
+        }
+      }
+    },
+    "Decline": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odmítnout"
           }
         }
       }
@@ -480,6 +520,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Upravit text"
+          }
+        }
+      }
+    },
+    "End": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit"
           }
         }
       }
@@ -984,6 +1034,16 @@
         }
       }
     },
+    "On the iPad choose Record a match and pick this device. Hold the phone sideways.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na iPadu zvolte Nahrát zápas a vyberte toto zařízení. Telefon držte naležato."
+          }
+        }
+      }
+    },
     "Open the video first so it downloads, then export it.": {
       "localizations": {
         "cs": {
@@ -1234,6 +1294,16 @@
         }
       }
     },
+    "Sending to %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vysílá do: %@"
+          }
+        }
+      }
+    },
     "Share a match or clip to this team from the library.": {
       "localizations": {
         "cs": {
@@ -1454,12 +1524,32 @@
         }
       }
     },
+    "The iPad will record what this camera sees.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPad bude nahrávat, co tato kamera vidí."
+          }
+        }
+      }
+    },
     "The match and all clips are saved in the library.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zápas i všechny klipy se uloží do knihovny."
+          }
+        }
+      }
+    },
+    "The phone did not accept the connection. Confirm it on the phone and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon připojení nepřijal. Potvrďte ho na telefonu a zkuste to znovu."
           }
         }
       }
@@ -1534,6 +1624,16 @@
         }
       }
     },
+    "To use an iPhone as the camera, open Coachframe on it and choose Use as camera. Both devices need Wi-Fi and Bluetooth on; no network is needed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chcete-li jako kameru použít iPhone, otevřete na něm Coachframe a zvolte Použít jako kameru. Obě zařízení musí mít zapnutou Wi-Fi a Bluetooth, síť není potřeba."
+          }
+        }
+      }
+    },
     "Trim clip": {
       "localizations": {
         "cs": {
@@ -1564,6 +1664,16 @@
         }
       }
     },
+    "Use as camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít jako kameru"
+          }
+        }
+      }
+    },
     "Video file as camera": {
       "localizations": {
         "cs": {
@@ -1590,6 +1700,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Videa zůstanou v týmu ostatním trenérům."
+          }
+        }
+      }
+    },
+    "Waiting for an iPad": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čeká na iPad"
           }
         }
       }

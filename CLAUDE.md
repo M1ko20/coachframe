@@ -11,8 +11,9 @@ píšeme nativně znovu.
 
 ## Rozhodnutí (neměnit bez domluvy)
 
-- **Platforma:** jen Apple. Primárně iPad (iPadOS 17+). iPhone zatím není cíl,
-  ale layout nesmí iPad natvrdo předpokládat.
+- **Platforma:** jen Apple. Primárně iPad (iPadOS 17+). Appka je universal:
+  iPhone slouží hlavně jako kamera pro iPad (a otevírá se na sidebaru s touto
+  volbou). Layout nesmí iPad natvrdo předpokládat.
 - **Stack:** Swift 6 (strict concurrency), SwiftUI, Observation (`@Observable`),
   AVFoundation, SwiftData pro metadata, CloudKit pro sdílení. Žádné závislosti
   třetích stran bez domluvy. Výjimkou bude později RTSP knihovna pro IP kameru.
@@ -105,7 +106,12 @@ CoachframeTests/
   2. `FileVideoSource`: testovací soubor jako živý zdroj (simulátor, testy).
   3. `RTSPVideoSource`: IP kamera, až později (cílový stav). Rozhraní se kvůli
      ní nesmí měnit.
-  4. Možná `PeerVideoSource`: druhé Apple zařízení na tribuně přes Multipeer.
+  4. ✅ `PeerVideoSource`: iPhone (nebo iPad) na tribuně přes Multipeer
+     (`Live/Remote/`). Telefon (`CameraBroadcaster`, „Použít jako kameru“) kóduje
+     H.264 (klíčový snímek každou 1 s, bez B-snímků) a posílá `CameraPacket`y.
+     iPad (`H264Depacketizer`) je převede na svůj host clock a `SegmentWriter`
+     je zapisuje **bez překódování** (passthrough). Připojení se potvrzuje na
+     telefonu. Po výpadku se iPad sám znovu připojí, jakmile telefon uvidí.
 - `SegmentWriter`: `AVAssetWriter` s `outputFileTypeProfile = .mpeg4AppleHLS`
   a `preferredOutputSegmentInterval` ≈ 1 s. Delegate dostává fMP4 segmenty a ty
   se ukládají na disk (`init.mp4` + `seg_00001.m4s`…) spolu s indexem časů.
@@ -243,6 +249,7 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-autoClipAfter <s>`: po N s udělá značku a klip a otevře ho
 - `-demoDrawings YES` (s `-openFirst`): ukázkové kresby
 - `-autoRecord <s>` (s `-openFirst`): nahraje rozbor dlouhý N s a otevře sdílení
+- `-cameraMode YES` (+ `-seedVideo`, `-autoAccept YES`): zařízení jako kamera; `-livePeer YES`: iPad nahrává z první nalezené
 - `-openBoard YES`: otevře taktickou tabuli s ukázkovou kresbou
 - `-openClip YES`: otevře klip nejnovějšího zápasu (případně ho vytvoří), `-startTrim YES` rovnou spustí ořez
 - `-AppleLanguages "(cs)"`: české UI

@@ -8,6 +8,7 @@ nonisolated final class CaptureVideoSource: NSObject, VideoSource, @unchecked Se
         let id: String
         let name: String
         let isExternal: Bool
+        var isBack = false
     }
 
     /// Cameras that can be used, external ones first.
@@ -18,7 +19,7 @@ nonisolated final class CaptureVideoSource: NSObject, VideoSource, @unchecked Se
             position: .unspecified
         )
         return discovery.devices
-            .map { Camera(id: $0.uniqueID, name: $0.localizedName, isExternal: $0.deviceType == .external) }
+            .map { Camera(id: $0.uniqueID, name: $0.localizedName, isExternal: $0.deviceType == .external, isBack: $0.position == .back) }
             .sorted { $0.isExternal && !$1.isExternal }
     }
 
@@ -31,14 +32,17 @@ nonisolated final class CaptureVideoSource: NSObject, VideoSource, @unchecked Se
     private var handler: SampleHandler?
     private(set) var hasAudio = false
 
-    init(camera: Camera) {
+    private let includeAudio: Bool
+
+    init(camera: Camera, includeAudio: Bool = true) {
         cameraID = camera.id
         displayName = camera.name
+        self.includeAudio = includeAudio
     }
 
     func start(_ handler: @escaping SampleHandler) async throws {
         guard await AVCaptureDevice.requestAccess(for: .video) else { throw VideoSourceError.cameraAccessDenied }
-        let wantsAudio = await AVCaptureDevice.requestAccess(for: .audio)
+        let wantsAudio = includeAudio ? await AVCaptureDevice.requestAccess(for: .audio) : false
         let cameraID = self.cameraID
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             queue.async {

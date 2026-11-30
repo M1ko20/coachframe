@@ -9,11 +9,27 @@ import SwiftUI
 /// - `-startLive YES` starts the live mode with the seed video as the camera
 /// - `-autoClipAfter <s>` in the live mode: marks and opens a clip after s seconds
 /// - `-demoDrawings YES` with `-openFirst`: adds sample drawings (App Store screenshots)
+/// - `-cameraMode YES` opens Use as camera (with `-seedVideo` as the camera); `-autoAccept YES` accepts iPads
+/// - `-livePeer YES` records from the first device found in camera mode
 /// - `-openBoard YES` opens a tactics board with sample drawings
 /// - `-openClip YES` opens a clip of the newest match (makes one if needed); `-startTrim YES` starts trimming it
 enum DebugSeed {
     static func run(context: ModelContext, open: (OpenItem) -> Void, openBoard: (Board) -> Void,
-                    startLive: (LiveSession) -> Void) async {
+                    openCameraMode: () -> Void, startLive: (LiveSession) -> Void) async {
+        if defaults("cameraMode") {
+            openCameraMode()
+            return
+        }
+        if defaults("livePeer") {
+            // Waits for a device in camera mode and records from it.
+            let browser = CameraBrowser()
+            browser.start()
+            for _ in 0..<60 where browser.cameras.isEmpty { try? await Task.sleep(for: .milliseconds(500)) }
+            if let peer = browser.cameras.first {
+                startLive(LiveSession(source: PeerVideoSource(browser: browser, peer: peer), title: "Debug peer", context: context))
+            }
+            return
+        }
         if defaults("openBoard") {
             let board = (try? context.fetch(FetchDescriptor<Board>()))?.first ?? {
                 let board = Board(title: "Power play 5 on 4")

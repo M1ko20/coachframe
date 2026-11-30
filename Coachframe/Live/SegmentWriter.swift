@@ -71,7 +71,9 @@ nonisolated final class SegmentWriter: NSObject, AVAssetWriterDelegate, @uncheck
             // Wait for a video frame: it gives the dimensions and defines time 0.
             guard kind == .video, let format = buffer.formatDescription else { return }
             do {
-                try startWriter(dimensions: CMVideoFormatDescriptionGetDimensions(format))
+                // Already-encoded H.264 (a phone camera) is written as it is.
+                try startWriter(dimensions: CMVideoFormatDescriptionGetDimensions(format),
+                                passthrough: buffer.imageBuffer == nil ? format : nil)
             } catch {
                 failed = error
                 return
@@ -93,7 +95,7 @@ nonisolated final class SegmentWriter: NSObject, AVAssetWriterDelegate, @uncheck
         }
     }
 
-    private func startWriter(dimensions: CMVideoDimensions) throws {
+    private func startWriter(dimensions: CMVideoDimensions, passthrough: CMFormatDescription?) throws {
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: fileURL.path, contents: nil)
         file = try FileHandle(forWritingTo: fileURL)
@@ -104,7 +106,8 @@ nonisolated final class SegmentWriter: NSObject, AVAssetWriterDelegate, @uncheck
         writer.initialSegmentStartTime = .zero
         writer.delegate = self
 
-        let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
+        let video = passthrough.map { AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: $0) }
+            ?? AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: Int(dimensions.width),
             AVVideoHeightKey: Int(dimensions.height),
