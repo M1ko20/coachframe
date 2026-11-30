@@ -53,7 +53,8 @@ nonisolated enum AnnotationRenderer {
             drawText(string, at: space.toView(origin), size: CGFloat(fontSize) * space.unit,
                      color: style.color, in: ctx)
         case .player(let center, let label, let radius):
-            drawToken(label, at: space.toView(center), radius: CGFloat(radius) * space.unit, color: style.color, in: ctx)
+            drawToken(label, at: space.toView(center), radius: CGFloat(radius) * space.unit, color: style.color,
+                      rotation: space.labelRotation, in: ctx)
         case .spotlight(let keys):
             // Drawn as frozen at the playhead (`frozen(at:)`): one position.
             guard keys.count == 1, let key = keys.first else { return }
@@ -62,7 +63,8 @@ nonisolated enum AnnotationRenderer {
         }
     }
 
-    private static func drawToken(_ label: String, at c: CGPoint, radius r: CGFloat, color: AnnotationColor, in ctx: CGContext) {
+    private static func drawToken(_ label: String, at c: CGPoint, radius r: CGFloat, color: AnnotationColor,
+                                  rotation: CGFloat, in ctx: CGContext) {
         ctx.setLineDash(phase: 0, lengths: [])
         let disc = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
         ctx.fillEllipse(in: disc)
@@ -81,8 +83,10 @@ nonisolated enum AnnotationRenderer {
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: label, attributes: attributes))
         let bounds = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
         ctx.saveGState()
+        ctx.translateBy(x: c.x, y: c.y)
+        ctx.rotate(by: rotation)
         ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-        ctx.textPosition = CGPoint(x: c.x - bounds.midX, y: c.y + bounds.midY)
+        ctx.textPosition = CGPoint(x: -bounds.midX, y: bounds.midY)
         CTLineDraw(line, ctx)
         ctx.restoreGState()
     }

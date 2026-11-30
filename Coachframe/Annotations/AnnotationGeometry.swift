@@ -6,6 +6,9 @@ import Foundation
 nonisolated struct VideoSpace: Sendable {
     /// Size of the video as drawn (points or pixels).
     var size: CGSize
+    /// Turn applied to player numbers so they read upright when the whole drawing
+    /// is shown turned (tactics board in portrait). Radians.
+    var labelRotation: CGFloat = 0
 
     /// One video unit (thousandth of the video height) in drawn points.
     var unit: CGFloat { size.height / 1000 }

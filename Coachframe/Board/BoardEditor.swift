@@ -17,6 +17,8 @@ struct BoardEditor: View {
     @State private var renaming = false
     @State private var newTitle = ""
     @AppStorage("fingerDraws") private var fingerDraws = true
+    @State private var steps: BoardSteps
+    @State private var player = BoardPlayer()
 
     /// Pixel size of a recorded board analysis.
     private static let recordingWidth = 1920
@@ -24,7 +26,9 @@ struct BoardEditor: View {
     init(board: Board, onClose: @escaping () -> Void) {
         self.board = board
         self.onClose = onClose
-        let store = AnnotationStore(annotations: AnnotationCoding.decode(board.annotationsData))
+        let steps = BoardSteps(board.steps)
+        _steps = State(initialValue: steps)
+        let store = AnnotationStore(annotations: steps.steps[0])
         let tools = ToolState()
         _store = State(initialValue: store)
         _tools = State(initialValue: tools)
@@ -36,8 +40,13 @@ struct BoardEditor: View {
             topBar
             HStack(spacing: 0) {
                 ToolRail(store: store, tools: tools, available: Tool.boardTools)
+                    .disabled(player.isPlaying)
                 Rectangle().fill(Theme.Palette.separator).frame(width: 1)
-                stage
+                VStack(spacing: 0) {
+                    stage
+                    Rectangle().fill(Theme.Palette.separator).frame(height: 1)
+                    stepsBar
+                }
             }
         }
         .background(Theme.Palette.stage)
@@ -75,10 +84,19 @@ struct BoardEditor: View {
                 }
             }
         }
+        #if DEBUG
+        .task {
+            if UserDefaults.standard.bool(forKey: "playBoard") {
+                try? await Task.sleep(for: .seconds(1))
+                togglePlayback()
+            }
+        }
+        #endif
         .onAppear {
-            interaction.videoSize = RinkRenderer.size
-            store.onChange = { [board, context] annotations in
-                board.annotationsData = AnnotationCoding.encode(annotations)
+            interaction.videoSize = board.layout.size
+            store.onChange = { [board, context, steps] annotations in
+                steps.setCurrent(annotations)
+                board.steps = steps.steps
                 board.updatedAt = .now
                 try? context.save()
             }
@@ -121,7 +139,10 @@ struct BoardEditor: View {
                 ToolButton(systemImage: "record.circle", label: "Record analysis") { startRecording() }
                     .keyboardShortcut("r", modifiers: [])
                     .disabled(recorder.phase != .idle)
-                ToolButton(systemImage: "square.and.arrow.up", label: "Export image") { BoardExport.shareImage(of: board) }
+                rinkMenu
+                ToolButton(systemImage: "square.and.arrow.up", label: "Export image") {
+                    BoardExport.shareImage(of: board, annotations: store.annotations)
+                }
                     .keyboardShortcut("e", modifiers: .command)
                 BarDivider()
             }
@@ -134,27 +155,146 @@ struct BoardEditor: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.Palette.separator).frame(height: 1) }
     }
 
+    private var rinkMenu: some View {
+        Menu {
+            Picker(selection: Binding(get: { board.layout }, set: { setLayout($0) })) {
+                Label("Whole rink", systemImage: "rectangle.split.2x1").tag(RinkLayout.full)
+                Label("Half rink", systemImage: "square").tag(RinkLayout.half)
+            } label: {
+                Text("Rink")
+            }
+        } label: {
+            Image(systemName: board.layout == .full ? "rectangle.split.2x1" : "square")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Theme.Palette.textPrimary)
+                .frame(width: Theme.Size.touch, height: Theme.Size.touch)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Rink"))
+        .disabled(player.isPlaying)
+    }
+
     private var stage: some View {
         GeometryReader { geo in
-            let layout = BoardLayout(stage: geo.size)
+            let layout = BoardLayout(stage: geo.size, rink: board.layout.size)
             ZStack(alignment: .topLeading) {
                 Theme.Palette.stage
                 ZStack(alignment: .topLeading) {
-                    BoardPreview(annotations: [])
-                    AnnotationCanvas(interaction: interaction)
+                    BoardPreview(annotations: [], layout: board.layout)
+                    // Numbers stay upright when the rink is turned.
+                    let upright: CGFloat = layout.isRotated ? -.pi / 2 : 0
+                    if player.isPlaying {
+                        TimelineView(.animation) { timeline in
+                            AnnotationCanvas(interaction: interaction, override: player.frame(at: timeline.date).annotations,
+                                             labelRotation: upright)
+                        }
+                    } else {
+                        AnnotationCanvas(interaction: interaction, labelRotation: upright)
+                    }
                 }
                 .frame(width: layout.board.width, height: layout.board.height)
                 .rotationEffect(layout.isRotated ? .degrees(90) : .zero)
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
                 .allowsHitTesting(false)
                 StageInput(
-                    onTouch: { handle($0, layout: layout) },
+                    onTouch: { if !player.isPlaying { handle($0, layout: layout) } },
                     onPinch: { _, _ in },
                     onPan: { _ in }
                 )
             }
         }
         .padding(Theme.Space.l)
+    }
+
+    // MARK: Steps
+
+    /// Steps of a play: the players move from one to the next when it plays.
+    private var stepsBar: some View {
+        HStack(spacing: Theme.Space.xs) {
+            ToolButton(systemImage: player.isPlaying ? "stop.fill" : "play.fill",
+                       label: player.isPlaying ? "Stop" : "Play the steps") { togglePlayback() }
+                .keyboardShortcut(.space, modifiers: [])
+                .disabled(steps.steps.count < 2)
+            BarDivider()
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Theme.Space.xs) {
+                    ForEach(steps.steps.indices, id: \.self) { index in
+                        Button { selectStep(index) } label: {
+                            Text(verbatim: "\(index + 1)")
+                                .font(Theme.Font.timecode)
+                                .foregroundStyle(index == steps.current ? Theme.Palette.onAccent : Theme.Palette.textPrimary)
+                                .frame(width: Theme.Size.touch, height: Theme.Size.touch)
+                                .background(index == steps.current ? Theme.Palette.accent : Theme.Palette.control,
+                                            in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Step \(index + 1)"))
+                        .contextMenu {
+                            if steps.steps.count > 1 {
+                                Button(role: .destructive) { deleteStep(index) } label: {
+                                    Label("Delete step", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                    ToolButton(systemImage: "plus", label: "Add step") { addStep() }
+                }
+            }
+            .disabled(player.isPlaying)
+            if steps.steps.count == 1 {
+                Text("Add a step, move the players, then play.")
+                    .font(Theme.Font.caption)
+                    .foregroundStyle(Theme.Palette.textSecondary)
+                    .lineLimit(2)
+                    .layoutPriority(-1)
+            }
+        }
+        .padding(.horizontal, Theme.Space.s)
+        .frame(height: Theme.Size.barHeight)
+        .background(Theme.Palette.chrome)
+    }
+
+    private func selectStep(_ index: Int) {
+        steps.select(index)
+        store.load(steps.steps[steps.current])
+    }
+
+    private func addStep() {
+        steps.addAfterCurrent()
+        saveSteps()
+        store.load(steps.steps[steps.current])
+    }
+
+    private func deleteStep(_ index: Int) {
+        steps.delete(index)
+        saveSteps()
+        store.load(steps.steps[steps.current])
+    }
+
+    private func saveSteps() {
+        board.steps = steps.steps
+        board.updatedAt = .now
+        try? context.save()
+    }
+
+    private func togglePlayback() {
+        if player.isPlaying {
+            player.stop()
+            return
+        }
+        player.play(steps.steps)
+        let length = BoardAnimation.duration(steps: steps.steps.count)
+        Task {
+            try? await Task.sleep(for: .seconds(length + 0.3))
+            if player.isFinished { player.stop() }
+        }
+    }
+
+    private func setLayout(_ layout: RinkLayout) {
+        board.layout = layout
+        interaction.videoSize = layout.size
+        board.updatedAt = .now
+        try? context.save()
     }
 
     private func handle(_ touch: StageTouch, layout: BoardLayout) {
@@ -184,14 +324,16 @@ struct BoardEditor: View {
     // MARK: Recording
 
     private func startRecording() {
-        guard let rink = RinkRenderer.image(width: Self.recordingWidth) else { return }
+        guard let rink = RinkRenderer.image(width: Self.recordingWidth, layout: board.layout) else { return }
         let background = CIImage(cgImage: rink)
         Task {
             do {
                 try await recorder.start(
                     videoSize: CGSize(width: rink.width, height: rink.height),
                     frame: { background },
-                    overlay: { [interaction] in interaction.visibleAnnotations }
+                    overlay: { [interaction, player] in
+                        player.isPlaying ? player.frame().annotations : interaction.visibleAnnotations
+                    }
                 )
                 if !recorder.hasVoice { show(String(localized: "Microphone access is off; recording without voice.")) }
             } catch {
@@ -235,10 +377,10 @@ struct BoardLayout: Equatable {
     let board: CGSize
     let isRotated: Bool
 
-    init(stage: CGSize) {
+    init(stage: CGSize, rink: CGSize = RinkRenderer.size) {
         self.stage = stage
-        let upright = VideoFit.rect(for: RinkRenderer.size, in: stage).size
-        let turned = VideoFit.rect(for: RinkRenderer.size, in: CGSize(width: stage.height, height: stage.width)).size
+        let upright = VideoFit.rect(for: rink, in: stage).size
+        let turned = VideoFit.rect(for: rink, in: CGSize(width: stage.height, height: stage.width)).size
         isRotated = turned.width * turned.height > upright.width * upright.height * 1.01
         board = isRotated ? turned : upright
     }
@@ -250,5 +392,35 @@ struct BoardLayout: Equatable {
         // Undo a 90° clockwise turn: screen (x, y) comes from board (y, -x).
         let (x, y) = isRotated ? (dy, -dx) : (dx, dy)
         return CGPoint(x: x + board.width / 2, y: y + board.height / 2)
+    }
+}
+
+/// The steps of a board being edited and which one is on screen.
+@Observable
+final class BoardSteps {
+    private(set) var steps: [[Annotation]]
+    private(set) var current = 0
+
+    init(_ steps: [[Annotation]]) {
+        self.steps = steps.isEmpty ? [[]] : steps
+    }
+
+    func setCurrent(_ annotations: [Annotation]) { steps[current] = annotations }
+
+    func select(_ index: Int) {
+        guard steps.indices.contains(index) else { return }
+        current = index
+    }
+
+    /// A copy of the current step right after it (same ids, so the players move between them).
+    func addAfterCurrent() {
+        steps.insert(steps[current], at: current + 1)
+        current += 1
+    }
+
+    func delete(_ index: Int) {
+        guard steps.count > 1, steps.indices.contains(index) else { return }
+        steps.remove(at: index)
+        if current >= index { current = max(0, current - 1) }
     }
 }

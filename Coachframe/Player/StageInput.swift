@@ -141,6 +141,8 @@ struct AnnotationCanvas: View {
     var showsSelection = true
     /// Shown instead of the store's drawings (tactics board playback).
     var override: [Annotation]?
+    /// See `VideoSpace.labelRotation`.
+    var labelRotation: CGFloat = 0
 
     var body: some View {
         let annotations = override ?? interaction.visibleAnnotations
@@ -160,7 +162,8 @@ struct AnnotationCanvas: View {
         let selected = showsSelection && override == nil ? interaction.store.selectedID : nil
         return Canvas { context, size in
             context.withCGContext { ctx in
-                AnnotationRenderer.draw(shown, in: ctx, space: VideoSpace(size: size), selected: selected)
+                AnnotationRenderer.draw(shown, in: ctx, space: VideoSpace(size: size, labelRotation: labelRotation),
+                                        selected: selected)
             }
         }
     }

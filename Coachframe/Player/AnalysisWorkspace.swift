@@ -109,6 +109,7 @@ struct AnalysisWorkspace: View {
             await load()
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "startTrim"), let clip = item as? Clip { await beginTrim(clip) }
+            if UserDefaults.standard.bool(forKey: "openStats") { showsStats = true }
             let seconds = UserDefaults.standard.double(forKey: "autoRecord")
             if seconds > 0 {
                 startRecording()

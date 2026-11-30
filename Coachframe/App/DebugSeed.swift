@@ -33,11 +33,14 @@ enum DebugSeed {
         if defaults("openBoard") {
             let board = (try? context.fetch(FetchDescriptor<Board>()))?.first ?? {
                 let board = Board(title: "Power play 5 on 4")
-                board.annotationsData = AnnotationCoding.encode(demoBoard)
+                board.steps = demoBoardSteps
                 context.insert(board)
                 try? context.save()
                 return board
             }()
+            if let layout = UserDefaults.standard.string(forKey: "boardLayout").flatMap(RinkLayout.init(rawValue:)) {
+                board.layout = layout
+            }
             openBoard(board)
             return
         }
@@ -86,6 +89,15 @@ enum DebugSeed {
                     match.annotationsData = AnnotationCoding.encode(demoAnnotations)
                     try? context.save()
                 }
+                if defaults.bool(forKey: "demoMarkers"), match.markers.isEmpty {
+                    let kinds: [MarkerKind] = [.chance, .goalFor, .chance, .mistake, .powerPlay, .goalFor, .chance,
+                                               .goalAgainst, .chance, .penaltyKill, .mistake, .goalFor]
+                    for (i, kind) in kinds.enumerated() {
+                        let time = match.duration * (Double(i) + 0.5) / Double(kinds.count)
+                        context.insert(Marker(match: match, time: time, type: .builtIn(kind)))
+                    }
+                    try? context.save()
+                }
                 open(.match(match))
             }
         }
@@ -109,20 +121,30 @@ enum DebugSeed {
 
     private static func defaults(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
 
-    private static var demoBoard: [Annotation] {
-        let style = { (color: AnnotationColor, dash: StrokeDash) in AnnotationStyle(color: color, width: 6, dash: dash) }
-        return [
-            Annotation(shape: .circle(center: CGPoint(x: 0.62, y: 0.30), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
-            Annotation(shape: .circle(center: CGPoint(x: 0.66, y: 0.72), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
-            Annotation(shape: .circle(center: CGPoint(x: 0.80, y: 0.22), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
-            Annotation(shape: .circle(center: CGPoint(x: 0.82, y: 0.62), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
-            Annotation(shape: .circle(center: CGPoint(x: 0.73, y: 0.50), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
-            Annotation(shape: .arrow(CGPoint(x: 0.62, y: 0.34), CGPoint(x: 0.65, y: 0.66)), style: style(.white, .dashed), anchorTime: 0),
-            Annotation(shape: .arrow(CGPoint(x: 0.68, y: 0.70), CGPoint(x: 0.80, y: 0.56)), style: style(.white, .dashed), anchorTime: 0),
-            Annotation(shape: .arrow(CGPoint(x: 0.82, y: 0.58), CGPoint(x: 0.90, y: 0.49)), style: style(.red, .solid), anchorTime: 0),
-            Annotation(shape: .text(origin: CGPoint(x: 0.56, y: 0.05), string: String(localized: "Pass into space"), fontSize: 44),
-                       style: style(.white, .solid), anchorTime: 0),
+    /// Two steps of a power play: the players move from the first to the second.
+    private static var demoBoardSteps: [[Annotation]] {
+        func token(_ id: UUID, _ x: CGFloat, _ y: CGFloat, _ label: String, _ color: AnnotationColor) -> Annotation {
+            Annotation(id: id, shape: .player(center: CGPoint(x: x, y: y), label: label, radius: 26),
+                       style: AnnotationStyle(color: color, width: 6, dash: .solid), anchorTime: 0)
+        }
+        let ids = (0..<9).map { _ in UUID() }
+        let first = [
+            token(ids[0], 0.60, 0.25, "1", .blue), token(ids[1], 0.60, 0.75, "2", .blue), token(ids[2], 0.74, 0.20, "3", .blue),
+            token(ids[3], 0.76, 0.80, "4", .blue), token(ids[4], 0.70, 0.50, "5", .blue),
+            token(ids[5], 0.84, 0.35, "1", .red), token(ids[6], 0.84, 0.65, "2", .red), token(ids[7], 0.76, 0.42, "3", .red),
+            token(ids[8], 0.76, 0.58, "4", .red),
         ]
+        let second = [
+            token(ids[0], 0.62, 0.35, "1", .blue), token(ids[1], 0.66, 0.78, "2", .blue), token(ids[2], 0.82, 0.18, "3", .blue),
+            token(ids[3], 0.84, 0.72, "4", .blue), token(ids[4], 0.78, 0.50, "5", .blue),
+            token(ids[5], 0.86, 0.30, "1", .red), token(ids[6], 0.87, 0.60, "2", .red), token(ids[7], 0.74, 0.40, "3", .red),
+            token(ids[8], 0.80, 0.62, "4", .red),
+            Annotation(shape: .arrow(CGPoint(x: 0.66, y: 0.74), CGPoint(x: 0.82, y: 0.70)),
+                       style: AnnotationStyle(color: .white, width: 6, dash: .dashed), anchorTime: 0),
+            Annotation(shape: .arrow(CGPoint(x: 0.84, y: 0.70), CGPoint(x: 0.91, y: 0.52)),
+                       style: AnnotationStyle(color: .red, width: 6, dash: .solid), anchorTime: 0),
+        ]
+        return [first, second]
     }
 }
 #endif

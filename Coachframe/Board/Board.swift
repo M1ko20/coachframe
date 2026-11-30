@@ -9,10 +9,34 @@ final class Board {
     var title: String = ""
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
+    /// The first step's drawings (previews, export, older versions).
     var annotationsData: Data?
+    /// All steps of an animated board, `[[Annotation]]` as JSON; nil with one step.
+    var stepsData: Data?
+    var layoutRaw: String = RinkLayout.full.rawValue
 
     init(title: String) {
         self.title = title
+    }
+
+    var layout: RinkLayout {
+        get { RinkLayout(rawValue: layoutRaw) ?? .full }
+        set { layoutRaw = newValue.rawValue }
+    }
+
+    /// The positions of a play, one drawing per step. Always at least one.
+    var steps: [[Annotation]] {
+        get {
+            if let stepsData, let steps = try? JSONDecoder().decode([[Annotation]].self, from: stepsData), !steps.isEmpty {
+                return steps
+            }
+            return [AnnotationCoding.decode(annotationsData)]
+        }
+        set {
+            let steps = newValue.isEmpty ? [[]] : newValue
+            stepsData = steps.count > 1 ? try? JSONEncoder().encode(steps) : nil
+            annotationsData = AnnotationCoding.encode(steps[0])
+        }
     }
 }
 
@@ -81,8 +105,19 @@ struct BoardGrid: View {
 
     private func tile(_ board: Board) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            BoardPreview(annotations: AnnotationCoding.decode(board.annotationsData))
+            BoardPreview(annotations: AnnotationCoding.decode(board.annotationsData), layout: board.layout)
                 .aspectRatio(RinkRenderer.size.width / RinkRenderer.size.height, contentMode: .fit)
+                .overlay(alignment: .bottomTrailing) {
+                    if board.stepsData != nil {
+                        Label("\(board.steps.count)", systemImage: "play.square.stack")
+                            .font(Theme.Font.caption)
+                            .foregroundStyle(Theme.Palette.textPrimary)
+                            .padding(.horizontal, Theme.Space.s)
+                            .padding(.vertical, Theme.Space.xs)
+                            .background(Theme.Palette.chrome.opacity(0.85), in: Capsule())
+                            .padding(Theme.Space.s)
+                    }
+                }
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 Text(board.title)
@@ -107,29 +142,37 @@ struct BoardGrid: View {
     private func duplicate(_ board: Board) {
         let copy = Board(title: String(localized: "\(board.title) (copy)"))
         copy.annotationsData = board.annotationsData
+        copy.stepsData = board.stepsData
+        copy.layoutRaw = board.layoutRaw
         context.insert(copy)
         try? context.save()
     }
 }
 
-/// The rink with drawings, scaled to the view.
+/// The rink with drawings, fitted into the view (the rest in the surround colour).
 struct BoardPreview: View {
     let annotations: [Annotation]
+    var layout: RinkLayout = .full
 
     var body: some View {
         Canvas { context, size in
             context.withCGContext { ctx in
-                let rect = CGRect(origin: .zero, size: size)
-                RinkRenderer.draw(in: ctx, rect: rect)
-                AnnotationRenderer.draw(annotations, in: ctx, space: VideoSpace(size: size))
+                let rect = VideoFit.rect(for: layout.size, in: size)
+                ctx.setFillColor(RinkRenderer.surround)
+                ctx.fill(CGRect(origin: .zero, size: size))
+                RinkRenderer.draw(in: ctx, rect: rect, layout: layout)
+                ctx.translateBy(x: rect.minX, y: rect.minY)
+                AnnotationRenderer.draw(annotations, in: ctx, space: VideoSpace(size: rect.size))
             }
         }
     }
 }
 
 enum BoardExport {
-    static func shareImage(of board: Board) {
-        guard let image = RinkRenderer.image(width: 2400, annotations: AnnotationCoding.decode(board.annotationsData)),
+    /// The board as a PNG; `annotations` defaults to the first step.
+    static func shareImage(of board: Board, annotations: [Annotation]? = nil) {
+        let shown = annotations ?? AnnotationCoding.decode(board.annotationsData)
+        guard let image = RinkRenderer.image(width: 2400, annotations: shown, layout: board.layout),
               let data = UIImage(cgImage: image).pngData() else { return }
         ExportCenter.shared.share(data: data, fileName: ExportCenter.fileName(for: board.title, extension: "png"))
     }
