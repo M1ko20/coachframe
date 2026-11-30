@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import SwiftData
 import Testing
 @testable import Coachframe
 
@@ -44,7 +45,7 @@ struct SegmentIndexTests {
 /// End-to-end: synthetic camera frames → SegmentWriter → a file AVFoundation
 /// can open while it is still being written, and after it is finished.
 struct SegmentWriterTests {
-    private static func frame(at time: CMTime, index: Int) -> CMSampleBuffer? {
+    static func frame(at time: CMTime, index: Int) -> CMSampleBuffer? {
         var pixelBuffer: CVPixelBuffer?
         CVPixelBufferCreate(nil, 640, 360, kCVPixelFormatType_32BGRA,
                             [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pixelBuffer)
@@ -112,5 +113,43 @@ struct SegmentWriterTests {
         let (image, actual) = try await generator.image(at: CMTime(seconds: 5, preferredTimescale: 600))
         #expect(image.width == 640)
         #expect(abs(actual.seconds - 5) < 0.05)
+    }
+}
+
+/// A match whose recording was cut off (app killed) is repaired at launch.
+struct LiveRecoveryTests {
+    @Test func repairsUnfinishedRecording() async throws {
+        let container = try ModelContainer(for: Match.self, Clip.self, Marker.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = ModelContext(container)
+        let relative = "videos/recovery-test-\(UUID().uuidString).mp4"
+        let url = MediaStore.url(for: relative)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        // Write ~3 s and never call finish(), as if the app died.
+        let writer = SegmentWriter(fileURL: url)
+        writer.prepare(expectsAudio: false)
+        let start = CMTime(value: 90_000, timescale: 30)
+        for i in 0..<100 {
+            let time = CMTimeAdd(start, CMTime(value: CMTimeValue(i), timescale: 30))
+            if let frame = SegmentWriterTests.frame(at: time, index: i) { writer.append(frame, kind: .video) }
+            try await Task.sleep(for: .milliseconds(4))
+        }
+        try await Task.sleep(for: .milliseconds(500))
+
+        let match = Match(title: "Cut off", videoPath: relative, duration: 0, source: .live)
+        match.isLiveRecording = true
+        match.createdAt = .now.addingTimeInterval(-60)
+        let current = Match(title: "Recording now", videoPath: relative, duration: 0, source: .live)
+        current.isLiveRecording = true
+        context.insert(match)
+        context.insert(current)
+
+        let repaired = await LiveRecovery.repair(context: context, before: .now.addingTimeInterval(-1))
+        #expect(repaired == 1)
+        #expect(!match.isLiveRecording)
+        #expect(match.duration > 1.5)
+        #expect(current.isLiveRecording)
     }
 }

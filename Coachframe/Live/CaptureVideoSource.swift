@@ -67,6 +67,8 @@ nonisolated final class CaptureVideoSource: NSObject, VideoSource, @unchecked Se
         defer { session.commitConfiguration() }
 
         if session.canSetSessionPreset(.hd1920x1080) { session.sessionPreset = .hd1920x1080 }
+        // Keep recording in Split View, Slide Over and Stage Manager.
+        if session.isMultitaskingCameraAccessSupported { session.isMultitaskingCameraAccessEnabled = true }
         let input = try AVCaptureDeviceInput(device: device)
         guard session.canAddInput(input) else { throw VideoSourceError.noCamera }
         session.addInput(input)

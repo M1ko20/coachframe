@@ -121,6 +121,16 @@
         }
       }
     },
+    "Battery %lld %%. Connect a charger.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baterie %lld %%. Připojte nabíječku."
+          }
+        }
+      }
+    },
     "Before": {
       "localizations": {
         "cs": {
@@ -940,6 +950,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chybí připojení k internetu. Zkuste to znovu, až budete online."
+          }
+        }
+      }
+    },
+    "No picture from the camera. Recording continues when it is back.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera neposílá obraz. Nahrávání pokračuje, jakmile se obraz vrátí."
           }
         }
       }

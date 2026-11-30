@@ -25,6 +25,11 @@ final class LiveSession: Identifiable {
     private(set) var lastMarker: (kind: MarkerKind, time: Double)?
     private(set) var thermalState: ProcessInfo.ThermalState = .nominal
     private(set) var freeSpaceBytes: Int64?
+    /// 0–1, or nil when unknown (simulator).
+    private(set) var batteryLevel: Float?
+    private(set) var isCharging = false
+    /// No picture from the camera for a while (interrupted, cable out).
+    private(set) var isSourceStalled = false
     var clipLength: ClipLength = .s30
 
     let match: Match
@@ -35,6 +40,13 @@ final class LiveSession: Identifiable {
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private var statusTimer: Timer?
     @ObservationIgnored private var flushWaiters: [(Double, CheckedContinuation<Void, Never>)] = []
+    @ObservationIgnored private let frameClock = FrameClock()
+    @ObservationIgnored private var lastSave = Date.now
+
+    /// Seconds without a video frame before the bench sees a warning.
+    static let stallTimeout = 3.0
+    /// How often the database is saved while recording.
+    static let saveInterval = 10.0
 
     init(source: any VideoSource, title: String, context: ModelContext) {
         self.source = source
@@ -49,6 +61,7 @@ final class LiveSession: Identifiable {
     // MARK: Lifecycle
 
     func start() async {
+        match.isLiveRecording = true
         context.insert(match)
         try? context.save()
 
@@ -58,11 +71,15 @@ final class LiveSession: Identifiable {
         let writer = self.writer
         let preview = PreviewSink(layer: self.preview)
         let source = self.source
+        let frameClock = self.frameClock
         do {
             try await source.start { buffer, kind in
                 writer.prepare(expectsAudio: source.hasAudio)
                 writer.append(buffer, kind: kind)
-                if kind == .video { preview.show(buffer) }
+                if kind == .video {
+                    preview.show(buffer)
+                    frameClock.tick()
+                }
             }
             state = .recording
         } catch {
@@ -70,6 +87,7 @@ final class LiveSession: Identifiable {
             return
         }
         UIApplication.shared.isIdleTimerDisabled = true
+        UIDevice.current.isBatteryMonitoringEnabled = true
         statusTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshStatus() }
         }
@@ -85,11 +103,13 @@ final class LiveSession: Identifiable {
         await writer.finish()
         didFlush(writer.flushedDuration)
         match.duration = writer.flushedDuration
+        match.isLiveRecording = false
         if let url = match.mediaURL {
             match.thumbnailPath = await MediaStore.makeThumbnail(for: url, at: min(5, match.duration / 2))
         }
         try? context.save()
         UIApplication.shared.isIdleTimerDisabled = false
+        UIDevice.current.isBatteryMonitoringEnabled = false
         resumeWaiters(force: true)
         state = .finished
     }
@@ -164,13 +184,39 @@ final class LiveSession: Identifiable {
         thermalState = ProcessInfo.processInfo.thermalState
         let values = try? MediaStore.root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         freeSpaceBytes = values?.volumeAvailableCapacityForImportantUsage
+        let device = UIDevice.current
+        batteryLevel = device.batteryLevel >= 0 ? device.batteryLevel : nil
+        isCharging = device.batteryState == .charging || device.batteryState == .full
+        if state == .recording, let since = frameClock.secondsSinceLastFrame() {
+            isSourceStalled = since > Self.stallTimeout
+        }
         match.duration = flushedDuration
+        if Date.now.timeIntervalSince(lastSave) > Self.saveInterval {
+            lastSave = .now
+            try? context.save()
+        }
     }
 
     private func makeThumbnail(for clip: Clip) async {
         guard let url = match.mediaURL else { return }
         clip.thumbnailPath = await MediaStore.makeThumbnail(for: url, at: clip.start + clip.duration / 2)
         try? context.save()
+    }
+}
+
+/// When the last video frame arrived; written on the capture queue, read on main.
+nonisolated final class FrameClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last: Double?
+
+    func tick() {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.withLock { last = now }
+    }
+
+    func secondsSinceLastFrame() -> Double? {
+        let last = lock.withLock { self.last }
+        return last.map { ProcessInfo.processInfo.systemUptime - $0 }
     }
 }
 

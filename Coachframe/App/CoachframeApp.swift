@@ -19,6 +19,7 @@ struct CoachframeApp: App {
     }()
 
     init() {
+        LiveRecovery.launchDate = .now
         ExportCenter.removeOldExports()
     }
 

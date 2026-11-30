@@ -20,6 +20,9 @@ final class Match {
     var duration: Double = 0
     var sourceRaw: String = MatchOrigin.imported.rawValue
     var annotationsData: Data?
+    /// True while the live mode writes the file. Still true at launch means the
+    /// app ended mid-match; `LiveRecovery` then repairs the entry.
+    var isLiveRecording: Bool = false
 
     @Relationship(deleteRule: .cascade, inverse: \Clip.match)
     var clips: [Clip] = []

@@ -236,6 +236,12 @@ struct LiveView: View {
     @ViewBuilder
     private var statusWarnings: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
+            if session.isSourceStalled {
+                warning("No picture from the camera. Recording continues when it is back.", systemImage: "video.slash")
+            }
+            if let level = session.batteryLevel, level < 0.2, !session.isCharging {
+                warning("Battery \(Int(level * 100)) %. Connect a charger.", systemImage: "battery.25percent")
+            }
             if session.thermalState == .serious || session.thermalState == .critical {
                 warning("The iPad is hot. Keep it out of direct light.", systemImage: "thermometer.high")
             }

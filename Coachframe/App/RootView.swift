@@ -80,7 +80,11 @@ struct RootView: View {
         } message: {
             Text(teams.lastError ?? "")
         }
-        .task { await teams.refresh() }
+        .task {
+            // Before the debug seed, which may start a new live session.
+            await LiveRecovery.repair(context: context)
+            await teams.refresh()
+        }
         #if DEBUG
         .task { await DebugSeed.run(context: context, open: { open = $0 }, openBoard: { openBoard = $0 }, startLive: { live = $0 }) }
         #endif

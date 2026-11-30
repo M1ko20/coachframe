@@ -119,8 +119,16 @@ CoachframeTests/
 - Rychlé značky během zápasu (gól, šance, chyba v obraně, přesilovka…, dají se
   upravit): klepnutí uloží čas, později se z něj dá vyrobit klip.
 - Během živého režimu: `isIdleTimerDisabled = true`, sledovat teplotu
-  (`ProcessInfo.thermalState`) a volné místo, při nedostatku varovat. Přerušení
-  (hovor, zamknutí) nesmí zničit už zapsané segmenty.
+  (`ProcessInfo.thermalState`), volné místo a baterii, při problému varovat.
+  Přerušení (hovor, zamknutí) nesmí zničit už zapsané segmenty.
+- Když kamera 3 s nepošle snímek (`FrameClock`), střídačka vidí varování.
+  Po přerušení nahrávání samo pokračuje a v záznamu je mezera (zamrzlý snímek).
+- `CaptureVideoSource` zapíná `isMultitaskingCameraAccessEnabled`, takže
+  nahrává i ve Split View a ve Stage Manageru.
+- `Match.isLiveRecording` je true během zápisu. Když appka spadne nebo ji
+  někdo zavře, `LiveRecovery` při dalším spuštění dopočítá délku a náhled.
+  Bere jen zápasy založené před spuštěním appky. Databáze se během zápasu
+  ukládá každých 10 s.
 
 ### Klipy, sestřihy, tabule
 - `Clip.kind`: `clip` (okno do zápasu, jde oříznout `TrimBar`em, ±15 s kolem
