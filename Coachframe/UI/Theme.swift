@@ -64,6 +64,6 @@ enum Theme {
 }
 
 extension UIColor {
-    static let playmakerAccent = UIColor(Theme.Palette.accent)
-    static let playmakerRecording = UIColor(Theme.Palette.recording)
+    static let coachframeAccent = UIColor(Theme.Palette.accent)
+    static let coachframeRecording = UIColor(Theme.Palette.recording)
 }

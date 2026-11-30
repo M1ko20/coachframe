@@ -7,7 +7,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Playmaker"
+            "value": "Coachframe"
           }
         }
       }
@@ -17,7 +17,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Playmaker nahrává zápas, abyste si mohli přehrát posledních pár sekund jako klip."
+            "value": "Coachframe nahrává zápas, abyste si mohli přehrát posledních pár sekund jako klip."
           }
         }
       }
@@ -27,7 +27,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Playmaker nahrává zvuk zápasu a váš hlas při nahrávání rozboru."
+            "value": "Coachframe nahrává zvuk zápasu a váš hlas při nahrávání rozboru."
           }
         }
       }
@@ -37,7 +37,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Playmaker otevírá videa zápasů z vaší knihovny fotek."
+            "value": "Coachframe otevírá videa zápasů z vaší knihovny fotek."
           }
         }
       }

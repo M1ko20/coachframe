@@ -105,7 +105,7 @@ struct RootView: View {
             }
         }
         .font(Theme.Font.body)
-        .navigationTitle("Playmaker")
+        .navigationTitle("Coachframe")
         .scrollContentBackground(.hidden)
         .background(Theme.Palette.chrome)
         .refreshable { await teams.refresh() }

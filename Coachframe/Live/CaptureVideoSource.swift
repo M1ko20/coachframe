@@ -25,7 +25,7 @@ nonisolated final class CaptureVideoSource: NSObject, VideoSource, @unchecked Se
     let displayName: String
     private let cameraID: String
     private let session = AVCaptureSession()
-    private let queue = DispatchQueue(label: "app.playmaker.capture", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "cz.mikolas.coachframe.capture", qos: .userInitiated)
     private let videoOutput = AVCaptureVideoDataOutput()
     private let audioOutput = AVCaptureAudioDataOutput()
     private var handler: SampleHandler?

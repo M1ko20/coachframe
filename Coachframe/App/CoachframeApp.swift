@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 @main
-struct PlaymakerApp: App {
+struct CoachframeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     /// The local library. Not synced: with the iCloud entitlement present,

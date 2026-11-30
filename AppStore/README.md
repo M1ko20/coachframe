@@ -13,16 +13,15 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 
 ## 1. Před prvním spuštěním na iPadu (nevratné)
 
-- [ ] Rozhodnout finální **bundle ID** (teď `app.playmaker.Playmaker`, podle Bedrivalu spíš `cz.mikolas.<název>`) a **iCloud kontejner**
-      (teď `iCloud.app.playmaker.Playmaker`). Kontejner se při prvním podepsaném buildu zaregistruje
-      a **nejde smazat ani přejmenovat**. Případnou změnu udělej v `project.yml` a v `CloudConfig.containerID`.
+- [x] Bundle ID `cz.mikolas.coachframe`, iCloud kontejner `iCloud.cz.mikolas.coachframe`.
+      Kontejner se při prvním podepsaném buildu zaregistruje a **nejde smazat ani přejmenovat**.
 
 ## 2. Weby (URL pro App Store Connect)
 
 - [x] Kontaktní e-mail v `docs/` (larpcorp@seznam.cz).
-- [ ] Zveřejnit složku `docs/`, například přes GitHub Pages (Settings › Pages › branch `main`, složka `/docs`).
-  - Support URL: `https://<uzivatel>.github.io/<repo>/`
-  - Privacy Policy URL: `https://<uzivatel>.github.io/<repo>/privacy.html`
+- [x] Weby běží na GitHub Pages z repa `M1ko20/coachframe` (větev `main`, složka `/docs`).
+  - Support URL: `https://m1ko20.github.io/coachframe/`
+  - Privacy Policy URL: `https://m1ko20.github.io/coachframe/privacy.html`
 
 ## 3. iCloud (bez tohohle nebudou v App Store verzi fungovat Týmy)
 
@@ -38,10 +37,10 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 | Pole | Hodnota |
 |---|---|
 | Platforma | iOS (jen iPad) |
-| Název | **Playmaker** je obsazený (Football Playmaker X…). Volné podle vyhledávání v App Store (30. 11. 2026): `Benchcam`, `Coachframe`, `Mantinel`. Podtitul dává kontext, např. `Mantinel: Video Coach` |
+| Název | `Coachframe` (při vyhledávání 30. 11. 2026 volný; jistotu dá až založení appky). Záloha: `Coachframe: Video Coach` |
 | Primární jazyk | čeština |
 | Bundle ID | viz bod 1 |
-| SKU | `playmaker-ipad` |
+| SKU | `coachframe-ipad` |
 | Kategorie | Sport (sekundární: Produktivita) |
 | Cena | podle tebe |
 | Dostupnost na Macu | doporučuji vypnout („iPad app on Mac“), na Macu to není vyzkoušené |
@@ -63,7 +62,7 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > Klip posledních 30 sekund jedním klepnutím přímo na střídačce. Kreslete do videa a sdílejte rozbory s celým trenérským týmem.
 
 **Popis:**
-> Playmaker je nástroj na rozbor videa pro trenéry. Je postavený pro iPad a Apple Pencil.
+> Coachframe je nástroj na rozbor videa pro trenéry. Je postavený pro iPad a Apple Pencil.
 >
 > ŽIVĚ NA STŘÍDAČCE
 > • Nahrávejte zápas kamerou iPadu nebo USB-C kamerou
@@ -94,7 +93,7 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > Replay the last 30 seconds right on the bench with one tap. Draw on video and share analyses with your whole coaching staff.
 
 **Description:**
-> Playmaker is a video analysis tool for coaches, built for iPad and Apple Pencil.
+> Coachframe is a video analysis tool for coaches, built for iPad and Apple Pencil.
 >
 > LIVE ON THE BENCH
 > • Record the match with the iPad camera or a USB-C camera
@@ -139,7 +138,7 @@ Vzniknou tři: knihovna, rozbor s kresbami a živý režim. Do gitu se necommitu
 
 ## 6. Build a odeslání
 
-- [ ] Xcode › Product › Archive (schéma Playmaker, zařízení „Any iOS Device“).
+- [ ] Xcode › Product › Archive (schéma Coachframe, zařízení „Any iOS Device“).
 - [ ] Organizer › Distribute App › App Store Connect › Upload.
 - [ ] Nejdřív TestFlight: vyzkoušet na iPadu včetně Týmů s produkčním iCloudem.
 - [ ] V App Store Connect přiřadit build, vyplnit všechno výše a odeslat ke schválení.

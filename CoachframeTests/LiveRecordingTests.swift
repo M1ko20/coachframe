@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 import Testing
-@testable import Playmaker
+@testable import Coachframe
 
 struct SegmentIndexTests {
     private func index(segments: Int, length: Double = 1) -> SegmentIndex {

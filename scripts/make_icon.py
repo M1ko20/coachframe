@@ -52,4 +52,4 @@ def render(path):
     img.save(path, "PNG")
 
 if __name__ == "__main__":
-    render(sys.argv[1] if len(sys.argv) > 1 else "Playmaker/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+    render(sys.argv[1] if len(sys.argv) > 1 else "Coachframe/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png")

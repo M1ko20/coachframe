@@ -46,9 +46,9 @@ final class TimelineUIView: UIView {
         track.cornerRadius = trackHeight / 2
         progress.backgroundColor = UIColor.white.withAlphaComponent(0.55).cgColor
         progress.cornerRadius = trackHeight / 2
-        loopLayer.backgroundColor = UIColor.playmakerAccent.withAlphaComponent(0.35).cgColor
-        markerLayer.fillColor = UIColor.playmakerAccent.cgColor
-        playhead.backgroundColor = UIColor.playmakerAccent.cgColor
+        loopLayer.backgroundColor = UIColor.coachframeAccent.withAlphaComponent(0.35).cgColor
+        markerLayer.fillColor = UIColor.coachframeAccent.cgColor
+        playhead.backgroundColor = UIColor.coachframeAccent.cgColor
         playhead.cornerRadius = 1.5
         [track, loopLayer, progress, markerLayer, playhead].forEach(layer.addSublayer)
 

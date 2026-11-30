@@ -89,7 +89,7 @@ final class FrameScrubberView: UIView {
             ctx.setFillColor(UIColor.white.withAlphaComponent((isSecond ? 0.7 : 0.35) * alpha).cgColor)
             ctx.fill(CGRect(x: x - 0.5, y: bounds.midY - height / 2, width: 1, height: height))
         }
-        ctx.setFillColor(UIColor.playmakerAccent.cgColor)
+        ctx.setFillColor(UIColor.coachframeAccent.cgColor)
         ctx.fill(CGRect(x: midX - 1, y: 2, width: 2, height: bounds.height - 4))
     }
 

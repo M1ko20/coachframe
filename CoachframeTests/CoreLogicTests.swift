@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
-@testable import Playmaker
+@testable import Coachframe
 
 struct FrameMathTests {
     @Test func frameIndexOnBoundaries() {

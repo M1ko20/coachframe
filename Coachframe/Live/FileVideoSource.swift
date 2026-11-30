@@ -5,7 +5,7 @@ import AVFoundation
 nonisolated final class FileVideoSource: VideoSource, @unchecked Sendable {
     let displayName: String
     private let url: URL
-    private let queue = DispatchQueue(label: "app.playmaker.filesource", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "cz.mikolas.coachframe.filesource", qos: .userInitiated)
     private let lock = NSLock()
     private var running = false
     private(set) var hasAudio = false

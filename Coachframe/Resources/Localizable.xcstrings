@@ -91,12 +91,12 @@
         }
       }
     },
-    "Camera access is off. Turn it on in Settings › Playmaker.": {
+    "Camera access is off. Turn it on in Settings › Coachframe.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Přístup ke kameře je vypnutý. Zapněte ho v Nastavení › Playmaker."
+            "value": "Přístup ke kameře je vypnutý. Zapněte ho v Nastavení › Coachframe."
           }
         }
       }
@@ -751,7 +751,7 @@
         }
       }
     },
-    "Playmaker": {
+    "Coachframe": {
       "shouldTranslate": false
     },
     "Power play": {

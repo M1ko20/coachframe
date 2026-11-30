@@ -1,4 +1,4 @@
-# Playmaker
+# Coachframe
 
 Nativní iPad appka pro florbalové trenéry: rozbor videa (kreslení, krokování po
 snímcích, nahrání rozboru s hlasem), **živé klipy ze zápasu** („posledních 30 s“
@@ -28,13 +28,13 @@ píšeme nativně znovu.
 
 - Xcode projekt se generuje přes **XcodeGen** z `project.yml`. `.xcodeproj` se
   needituje ručně a necommituje (`brew install xcodegen`, pak `xcodegen generate`).
-- Build: `xcodebuild -scheme Playmaker -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' build`
+- Build: `xcodebuild -scheme Coachframe -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' build`
 - Testy: `xcodebuild ... test` (Swift Testing, `import Testing`).
 - **Simulátor nemá kameru.** Pro vývoj existuje `FileVideoSource`, který přehrává
   testovací video jako živý zdroj. Celý živý režim se musí dát vyzkoušet v simulátoru.
 
 ```
-Playmaker/
+Coachframe/
   App/            vstup appky, navigace, prostředí (dependency container)
   Library/        knihovna zápasů a klipů, SwiftData modely
   Player/         přehrávač: AVPlayer controller, timeline, frame scrubber, transport
@@ -44,7 +44,7 @@ Playmaker/
   Sharing/        CloudKit týmová knihovna, export přes share sheet
   UI/             sdílené komponenty a styly
   Resources/      Localizable.xcstrings, assets
-PlaymakerTests/
+CoachframeTests/
 ```
 
 ## Architektura
@@ -158,7 +158,7 @@ nativní iPadOS, ne generický SaaS dashboard.
   dva trenéři upraví totéž, vyhrává poslední zápis.
 - Pozvánky přes `UICloudSharingController`. Přijetí řeší `SceneDelegate`
   (`CKSharingSupported` v Info.plist).
-- Tým: `UV56DGQ2BR`, kontejner `iCloud.app.playmaker.Playmaker`. Kontejner
+- Tým: `UV56DGQ2BR`, kontejner `iCloud.cz.mikolas.coachframe`. Kontejner
   se zaregistruje při prvním podepsaném buildu na zařízení a **nedá se
   smazat ani přejmenovat**.
 - Před vydáním do App Store je potřeba v CloudKit Console nasadit schéma
@@ -196,7 +196,7 @@ nativní iPadOS, ne generický SaaS dashboard.
 
 ## Ladění v simulátoru (jen DEBUG build)
 
-Launch argumenty (`xcrun simctl launch <sim> app.playmaker.Playmaker …`):
+Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-seedVideo <cesta>`: jednou naimportuje video, je to i zdroj pro živý režim
 - `-seedCount <n>`: naimportuje seed video n× (test velké knihovny)
 - `-openFirst YES`: otevře nejnovější zápas v rozboru
@@ -213,7 +213,7 @@ ochrany soukromí) jsou v `docs/`. Ikona se generuje přes `scripts/make_icon.py
 a screenshoty přes `scripts/screenshots.sh <video>`.
 
 - Při přidání API z kategorie „required reason“ (UserDefaults, místo na disku,
-  časy souborů, …) doplnit `Playmaker/Resources/PrivacyInfo.xcprivacy`.
+  časy souborů, …) doplnit `Coachframe/Resources/PrivacyInfo.xcprivacy`.
 - Nové oprávnění: klíč v `project.yml` a český text v `InfoPlist.xcstrings`.
 - Nové pole v CloudKit záznamu: po vyzkoušení nasadit schéma do Production.
 - Nic nesbíráme. Kdyby přibyla analytika nebo server, je potřeba změnit

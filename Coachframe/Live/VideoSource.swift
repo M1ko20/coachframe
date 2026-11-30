@@ -28,7 +28,7 @@ nonisolated enum VideoSourceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .cameraAccessDenied: String(localized: "Camera access is off. Turn it on in Settings › Playmaker.")
+        case .cameraAccessDenied: String(localized: "Camera access is off. Turn it on in Settings › Coachframe.")
         case .noCamera: String(localized: "No camera found.")
         case .cannotRead(let reason): reason
         }

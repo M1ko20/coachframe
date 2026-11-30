@@ -4,7 +4,7 @@ import SwiftData
 
 nonisolated enum CloudConfig {
     /// iCloud container. Registered with the developer account on first signed build; cannot be renamed later.
-    static let containerID = "iCloud.app.playmaker.Playmaker"
+    static let containerID = "iCloud.cz.mikolas.coachframe"
 
     enum RecordType {
         static let team = "Team"

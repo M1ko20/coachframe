@@ -9,15 +9,15 @@ cd "$(dirname "$0")/.."
 VIDEO="${1:?Usage: scripts/screenshots.sh <match-video.mp4>}"
 VIDEO="$(cd "$(dirname "$VIDEO")" && pwd)/$(basename "$VIDEO")"
 DEVICE="iPad Pro 13-inch (M5)"
-BUNDLE="app.playmaker.Playmaker"
+BUNDLE="cz.mikolas.coachframe"
 
 SIM=$(xcrun simctl list devices available | grep "$DEVICE (" | head -1 | grep -oE '[0-9A-F-]{36}')
 xcrun simctl boot "$SIM" 2>/dev/null || true
 xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3
 
 xcodegen generate -q
-xcodebuild -scheme Playmaker -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build build -quiet
-APP=build/Build/Products/Debug-iphonesimulator/Playmaker.app
+xcodebuild -scheme Coachframe -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build build -quiet
+APP=build/Build/Products/Debug-iphonesimulator/Coachframe.app
 
 shoot() { # lang name args...
   local lang=$1 name=$2; shift 2

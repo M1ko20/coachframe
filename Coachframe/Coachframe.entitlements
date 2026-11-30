@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
-		<string>iCloud.app.playmaker.Playmaker</string>
+		<string>iCloud.cz.mikolas.coachframe</string>
 	</array>
 	<key>com.apple.developer.icloud-services</key>
 	<array>

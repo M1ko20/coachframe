@@ -1,6 +1,6 @@
-name: Playmaker
+name: Coachframe
 options:
-  bundleIdPrefix: app.playmaker
+  bundleIdPrefix: cz.mikolas
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -13,27 +13,27 @@ settings:
     DEVELOPMENT_TEAM: UV56DGQ2BR
     CODE_SIGN_STYLE: Automatic
 targets:
-  Playmaker:
+  Coachframe:
     type: application
     platform: iOS
     sources:
-      - path: Playmaker
+      - path: Coachframe
     entitlements:
-      path: Playmaker/Playmaker.entitlements
+      path: Coachframe/Coachframe.entitlements
       properties:
         com.apple.developer.icloud-container-identifiers:
-          - iCloud.app.playmaker.Playmaker
+          - iCloud.cz.mikolas.coachframe
         com.apple.developer.icloud-services:
           - CloudKit
     info:
-      path: Playmaker/Info.plist
+      path: Coachframe/Info.plist
       properties:
         CKSharingSupported: true
         # Only Apple's own HTTPS/CloudKit encryption: exempt, no export paperwork.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.playmaker.Playmaker
+        PRODUCT_BUNDLE_IDENTIFIER: cz.mikolas.coachframe
         TARGETED_DEVICE_FAMILY: "2"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -45,28 +45,28 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        INFOPLIST_KEY_NSCameraUsageDescription: "Playmaker records the match so you can replay the last seconds as a clip."
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Playmaker records the sound of the match and your voice when you record an analysis."
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Playmaker opens match videos from your photo library."
-        INFOPLIST_KEY_CFBundleDisplayName: Playmaker
+        INFOPLIST_KEY_NSCameraUsageDescription: "Coachframe records the match so you can replay the last seconds as a clip."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Coachframe records the sound of the match and your voice when you record an analysis."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Coachframe opens match videos from your photo library."
+        INFOPLIST_KEY_CFBundleDisplayName: Coachframe
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports
-  PlaymakerTests:
+  CoachframeTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: PlaymakerTests
+      - path: CoachframeTests
     dependencies:
-      - target: Playmaker
+      - target: Coachframe
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.playmaker.PlaymakerTests
+        PRODUCT_BUNDLE_IDENTIFIER: cz.mikolas.coachframe.tests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  Playmaker:
+  Coachframe:
     build:
       targets:
-        Playmaker: all
-        PlaymakerTests: [test]
+        Coachframe: all
+        CoachframeTests: [test]
     test:
       targets:
-        - PlaymakerTests
+        - CoachframeTests
