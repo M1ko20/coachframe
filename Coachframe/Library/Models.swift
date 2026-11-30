@@ -52,16 +52,28 @@ final class Clip {
     var start: Double = 0
     var end: Double = 0
     var annotationsData: Data?
+    var kindRaw: String = ClipKind.clip.rawValue
 
-    init(title: String, match: Match?, videoPath: String?, start: Double, end: Double) {
+    init(title: String, match: Match?, videoPath: String?, start: Double, end: Double, kind: ClipKind = .clip) {
         self.title = title
         self.match = match
         self.videoPath = videoPath
         self.start = start
         self.end = end
+        self.kindRaw = kind.rawValue
     }
 
     var duration: Double { max(0, end - start) }
+    var kind: ClipKind { ClipKind(rawValue: kindRaw) ?? .clip }
+}
+
+nonisolated enum ClipKind: String, Codable, Sendable {
+    /// A window into the match.
+    case clip
+    /// A recorded analysis (video, drawings and voice) with its own file.
+    case analysis
+    /// Several moments of a match joined into one file.
+    case reel
 }
 
 /// A moment tagged during the match (goal, chance, mistake…).

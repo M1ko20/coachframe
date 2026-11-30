@@ -59,6 +59,15 @@ CoachframeTests/
   (pravítko s ryskou na snímek) bez náhledů, kvůli výkonu.
 - Rychlosti 0.25×–2×, smyčka úseku (A–B).
 
+### Vstup na videu
+- `StageInput` (UIKit) hlásí první dotyk a rozlišuje Pencil od prstu. Pinch
+  a posun dvěma prsty dělají zoom (`StageZoom`, čistý typ s testy).
+- Pravidla: Pencil vždy kreslí. Prst kreslí, pokud není zapnuté „Kreslit jen
+  Apple Pencilem“; jinak prst posouvá přiblížený obraz, tahem do stran krokuje
+  snímky a klepnutím pouští nebo zastavuje video.
+- Logika kreslení je v `AnnotationInteraction` (bez UI), vykreslení
+  v `AnnotationCanvas`.
+
 ### Kresby
 - Vektorové tvary: volná čára, čára, šipka, kruh (vždy kulatý, kreslí se ze
   středu), obdélník, text. 8 barev, 4 tloušťky, styl plná / čárkovaná / tečkovaná.
@@ -71,10 +80,20 @@ CoachframeTests/
 - Ovládání prstem i Apple Pencilem (pencil kreslí, prst může posouvat, pokud
   je to zapnuté). Ovládací prvky dimenzované na prst, tedy aspoň 44 pt.
 
-### Nahrání rozboru
-- Skládá snímky videa a vykreslené kresby do `CVPixelBuffer` a přidává zvuk
-  videa a mikrofon. Zapisuje `AVAssetWriter` do MP4. Během nahrávání jde pauzovat,
-  krokovat i kreslit a všechno se do výsledku propíše.
+### Nahrání rozboru a export (`Recording/`)
+- `AnalysisRecorder` běží na `CADisplayLink` (30 fps). Bere aktuální snímek
+  z `AVPlayerItemVideoOutput` (`PlayerController.beginFrameCapture`) a kresby
+  včetně rozdělané (`AnnotationInteraction.visibleAnnotations`). `RecordingEngine`
+  je skládá do `CVPixelBuffer` (Core Image a `AnnotationRenderer`) a zapisuje
+  H.264 MP4 s hlasem z mikrofonu. Během nahrávání jde pauzovat, krokovat i kreslit.
+- Hlas: `AVAudioEngine` tap s časy podle host clocku. `AVCaptureSession` pro audio
+  v simulátoru nefunguje (-12782). Zvuk videa se do rozboru nebere, přehrávač
+  je během nahrávání ztlumený (jinak by se v mikrofonu ozýval).
+- Výsledek je `Clip` s `kind == .analysis` a vlastním souborem.
+- Export pro hráče (`VideoExporter`, `ExportCenter`): okno klipu a kresby
+  vypálené přes `AVVideoComposition` s Core Image. Bez kreseb se kopíruje bez
+  překódování. Sdílení přes `UIActivityViewController` z nejvyššího presentovaného
+  controlleru, takže funguje i nad full-screen rozborem.
 - ReplayKit nepoužíváme, protože by nahrál i UI.
 
 ### Živý režim (klip „posledních N s“)
@@ -170,7 +189,7 @@ nativní iPadOS, ne generický SaaS dashboard.
 2. ✅ Přehrávač: otevření videa z Fotek nebo Souborů, transport, timeline, frame
    scrubber, krokování.
 3. ✅ Kresby: nástroje, styly, výběr, undo/redo, ukládání.
-4. Nahrání rozboru a export MP4.
+4. ✅ Nahrání rozboru a export MP4.
 5. ✅ Živý režim: `VideoSource`, `SegmentWriter`, tlačítko klipu, značky
    (`FileVideoSource` + `CaptureVideoSource`).
 6. ✅ Sdílení přes CloudKit (týmy). Ověřit na dvou zařízeních se dvěma Apple ID.
@@ -202,9 +221,17 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-openFirst YES`: otevře nejnovější zápas v rozboru
 - `-startLive YES`: spustí živý režim se seed videem jako kamerou
 - `-autoClipAfter <s>`: po N s udělá značku a klip a otevře ho
+- `-demoDrawings YES` (s `-openFirst`): ukázkové kresby
+- `-autoRecord <s>` (s `-openFirst`): nahraje rozbor dlouhý N s a otevře sdílení
 - `-AppleLanguages "(cs)"`: české UI
 
 Testovací video: `ffmpeg -f lavfi -i testsrc=size=1920x1080:rate=30:duration=40 -f lavfi -i sine=duration=40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest TestMedia/sample-match.mp4`
+
+## Překlady
+
+- `python3 scripts/l10n_missing.py` vypíše texty z UI bez českého překladu.
+- `echo '{"English": "Česky"}' | python3 scripts/l10n_add.py` je doplní. Pozor
+  na existující klíče, skript je přepíše.
 
 ## App Store
 

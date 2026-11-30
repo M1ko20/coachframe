@@ -41,6 +41,26 @@
         }
       }
     },
+    "Analysis saved to Clips.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozbor je uložený v Klipech."
+          }
+        }
+      }
+    },
+    "Analysis: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozbor: %@"
+          }
+        }
+      }
+    },
     "Arrow": {
       "localizations": {
         "cs": {
@@ -191,6 +211,9 @@
         }
       }
     },
+    "Coachframe": {
+      "shouldTranslate": false
+    },
     "Colour": {
       "localizations": {
         "cs": {
@@ -311,12 +334,52 @@
         }
       }
     },
+    "Draw only with Apple Pencil": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreslit jen Apple Pencilem"
+          }
+        }
+      }
+    },
+    "Draw with finger too": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreslit i prstem"
+          }
+        }
+      }
+    },
     "Edit text": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Upravit text"
+          }
+        }
+      }
+    },
+    "Export video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportovat video"
+          }
+        }
+      }
+    },
+    "Exporting video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportuji video"
           }
         }
       }
@@ -427,6 +490,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skrýt krokování snímků"
+          }
+        }
+      }
+    },
+    "Highlights": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sestřih"
+          }
+        }
+      }
+    },
+    "iCloud": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud"
+          }
+        }
+      }
+    },
+    "iCloud is not available right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud teď není dostupný."
           }
         }
       }
@@ -581,6 +674,16 @@
         }
       }
     },
+    "Microphone access is off; recording without voice.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon je vypnutý, rozbor se nahrává bez hlasu."
+          }
+        }
+      }
+    },
     "Mistake": {
       "localizations": {
         "cs": {
@@ -671,12 +774,32 @@
         }
       }
     },
+    "Nothing was recorded.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nenahrálo."
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Open the video first so it downloads, then export it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív video otevřete, aby se stáhlo, a pak ho exportujte."
           }
         }
       }
@@ -751,9 +874,6 @@
         }
       }
     },
-    "Coachframe": {
-      "shouldTranslate": false
-    },
     "Power play": {
       "localizations": {
         "cs": {
@@ -780,6 +900,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nahrát zápas"
+          }
+        }
+      }
+    },
+    "Record analysis": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrát rozbor"
+          }
+        }
+      }
+    },
+    "Recorded analysis": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahraný rozbor"
           }
         }
       }
@@ -840,6 +980,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přehrát posledních %lld sekund"
+          }
+        }
+      }
+    },
+    "Reset zoom": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušit přiblížení"
           }
         }
       }
@@ -1004,6 +1154,16 @@
         }
       }
     },
+    "Stop recording": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastavit"
+          }
+        }
+      }
+    },
     "Stop recording?": {
       "localizations": {
         "cs": {
@@ -1094,12 +1254,32 @@
         }
       }
     },
+    "The recording could not start.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávání se nepodařilo spustit."
+          }
+        }
+      }
+    },
     "The team owner's iCloud storage is full.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zakladateli týmu došlo místo v iCloudu."
+          }
+        }
+      }
+    },
+    "The video could not be exported.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video se nepodařilo exportovat."
           }
         }
       }
@@ -1134,22 +1314,22 @@
         }
       }
     },
-    "USB-C camera": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "USB-C kamera"
-          }
-        }
-      }
-    },
     "Undo": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zpět"
+          }
+        }
+      }
+    },
+    "USB-C camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB-C kamera"
           }
         }
       }
@@ -1220,26 +1400,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "K úpravám tohoto týmu nemáte oprávnění."
-          }
-        }
-      }
-    },
-    "iCloud": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud"
-          }
-        }
-      }
-    },
-    "iCloud is not available right now.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud teď není dostupný."
           }
         }
       }

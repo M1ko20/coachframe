@@ -2,17 +2,33 @@ import SwiftData
 import SwiftUI
 
 /// Full-screen analysis: video with the drawing layer, tool rail, timeline,
-/// frame scrubber and transport.
+/// frame scrubber and transport. Records analyses and exports for players.
 struct AnalysisWorkspace: View {
     let item: any Analyzable
     let onClose: () -> Void
 
     @Environment(\.modelContext) private var context
     @State private var controller = PlayerController()
-    @State private var store = AnnotationStore()
-    @State private var tools = ToolState()
+    @State private var store: AnnotationStore
+    @State private var tools: ToolState
+    @State private var interaction: AnnotationInteraction
+    @State private var recorder = AnalysisRecorder()
     @State private var showsTools = true
     @State private var showsScrubber = true
+    @State private var zoom = StageZoom()
+    @State private var route = TouchRoute()
+    @State private var notice: String?
+    @AppStorage("fingerDraws") private var fingerDraws = true
+
+    init(item: any Analyzable, onClose: @escaping () -> Void) {
+        self.item = item
+        self.onClose = onClose
+        let store = AnnotationStore()
+        let tools = ToolState()
+        _store = State(initialValue: store)
+        _tools = State(initialValue: tools)
+        _interaction = State(initialValue: AnnotationInteraction(store: store, tools: tools))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,21 +54,60 @@ struct AnalysisWorkspace: View {
             .background(Theme.Palette.chrome)
         }
         .background(Theme.Palette.stage)
+        .overlay(alignment: .bottom) { ExportBanner().padding(.bottom, 120) }
+        .overlay(alignment: .top) { noticeView }
         .preferredColorScheme(.dark)
         .persistentSystemOverlays(.hidden)
-        .task { await load() }
+        .alert(interaction.textPrompt?.editing == nil ? "Add text" : "Edit text",
+               isPresented: Binding(get: { interaction.textPrompt != nil },
+                                    set: { if !$0 { interaction.textPrompt = nil } })) {
+            TextField("Text", text: Binding(get: { interaction.textPrompt?.text ?? "" },
+                                            set: { interaction.textPrompt?.text = $0 }))
+            Button("Cancel", role: .cancel) { interaction.textPrompt = nil }
+            Button("Done") { interaction.commitText() }
+        }
+        .task {
+            await load()
+            #if DEBUG
+            let seconds = UserDefaults.standard.double(forKey: "autoRecord")
+            if seconds > 0 {
+                startRecording()
+                controller.play()
+                try? await Task.sleep(for: .seconds(seconds))
+                await finishRecording(share: true)
+            }
+            #endif
+        }
         .onDisappear { controller.tearDown() }
     }
+
+    // MARK: Top bar
 
     private var topBar: some View {
         HStack(spacing: Theme.Space.s) {
             ToolButton(systemImage: "chevron.left", label: "Close") { close() }
                 .keyboardShortcut(.escape, modifiers: [])
+                .disabled(recorder.phase == .finishing)
             Text(item.displayTitle)
                 .font(Theme.Font.label)
                 .foregroundStyle(Theme.Palette.textPrimary)
                 .lineLimit(1)
             Spacer()
+            if recorder.isRecording || recorder.phase == .finishing {
+                recordingControls
+            } else {
+                ToolButton(systemImage: "record.circle", label: "Record analysis") { startRecording() }
+                    .keyboardShortcut("r", modifiers: [])
+                    .disabled(!controller.isReady || recorder.phase != .idle)
+                ToolButton(systemImage: "square.and.arrow.up", label: "Export video") { ExportCenter.shared.export(item) }
+                    .keyboardShortcut("e", modifiers: .command)
+                    .disabled(!controller.isReady || ExportCenter.shared.isBusy)
+                BarDivider()
+            }
+            if showsTools {
+                ToolButton(systemImage: "applepencil", label: fingerDraws ? "Draw only with Apple Pencil" : "Draw with finger too",
+                           isActive: !fingerDraws, activeStyle: .tinted) { fingerDraws.toggle() }
+            }
             ToolButton(systemImage: "pencil.tip.crop.circle", label: showsTools ? "Hide drawing tools" : "Show drawing tools",
                        isActive: showsTools, activeStyle: .tinted) { withAnimation(.snappy(duration: 0.2)) { showsTools.toggle() } }
                 .keyboardShortcut("d", modifiers: [])
@@ -66,37 +121,95 @@ struct AnalysisWorkspace: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.Palette.separator).frame(height: 1) }
     }
 
+    private var recordingControls: some View {
+        HStack(spacing: Theme.Space.m) {
+            Circle().fill(Theme.Palette.recording).frame(width: 10, height: 10)
+            if let start = recorder.startedAt {
+                TimelineView(.periodic(from: start, by: 0.5)) { timeline in
+                    Text(FrameMath.timecode(timeline.date.timeIntervalSince(start)))
+                        .font(Theme.Font.timecode)
+                        .foregroundStyle(Theme.Palette.textPrimary)
+                }
+            }
+            if !recorder.hasVoice {
+                Image(systemName: "mic.slash")
+                    .foregroundStyle(Theme.Palette.warning)
+                    .help(Text("Microphone access is off; recording without voice."))
+            }
+            Button { Task { await finishRecording(share: true) } } label: {
+                if recorder.phase == .finishing { ProgressView().tint(.white) } else { Text("Stop recording") }
+            }
+            .buttonStyle(PrimaryButtonStyle(tint: Theme.Palette.recording, foreground: .white))
+            .keyboardShortcut("r", modifiers: [])
+            .disabled(recorder.phase == .finishing)
+        }
+        .padding(.trailing, Theme.Space.s)
+    }
+
+    @ViewBuilder
+    private var noticeView: some View {
+        if let notice {
+            Text(notice)
+                .font(Theme.Font.label)
+                .foregroundStyle(Theme.Palette.textPrimary)
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.vertical, Theme.Space.s)
+                .background(Theme.Palette.control, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+                .padding(.top, Theme.Size.barHeight + Theme.Space.m)
+                .transition(.opacity)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func show(_ message: String) {
+        withAnimation { notice = message }
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation { if notice == message { notice = nil } }
+        }
+    }
+
+    // MARK: Stage
+
     private var stage: some View {
         GeometryReader { geo in
             let rect = VideoFit.rect(for: controller.naturalSize, in: geo.size)
             ZStack(alignment: .topLeading) {
                 Theme.Palette.stage
                 if controller.isReady {
-                    PlayerSurface(player: controller.player)
-                        .frame(width: rect.width, height: rect.height)
-                        .offset(x: rect.minX, y: rect.minY)
-                    if showsTools {
-                        AnnotationOverlay(
-                            store: store,
-                            tools: tools,
-                            videoSize: controller.naturalSize,
-                            currentTime: { controller.currentTime },
-                            onInteractionBegan: { controller.pause() }
-                        )
-                        .frame(width: rect.width, height: rect.height)
-                        .offset(x: rect.minX, y: rect.minY)
-                    } else {
-                        // Drawings stay visible while the tools are hidden.
-                        Canvas { context, size in
-                            context.withCGContext { ctx in
-                                AnnotationRenderer.draw(store.annotations, in: ctx, space: VideoSpace(size: size))
-                            }
+                    ZStack(alignment: .topLeading) {
+                        PlayerSurface(player: controller.player)
+                            .frame(width: rect.width, height: rect.height)
+                            .offset(x: rect.minX, y: rect.minY)
+                        AnnotationCanvas(interaction: interaction, showsSelection: showsTools)
+                            .frame(width: rect.width, height: rect.height)
+                            .offset(x: rect.minX, y: rect.minY)
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                    .scaleEffect(zoom.scale, anchor: .topLeading)
+                    .offset(zoom.offset)
+                    .allowsHitTesting(false)
+
+                    StageInput(
+                        onTouch: { handle($0, rect: rect, stage: geo.size) },
+                        onPinch: { factor, anchor in zoom.zoom(by: factor, anchor: anchor, in: geo.size) },
+                        onPan: { delta in if zoom.isZoomed { zoom.pan(by: delta, in: geo.size) } }
+                    )
+
+                    if zoom.isZoomed {
+                        Button { withAnimation(.snappy(duration: 0.2)) { zoom = StageZoom() } } label: {
+                            Text(verbatim: String(format: "%.1f×", zoom.scale))
+                                .font(Theme.Font.timecodeSmall)
+                                .foregroundStyle(Theme.Palette.textPrimary)
+                                .padding(.horizontal, Theme.Space.m)
+                                .frame(minHeight: Theme.Size.touch)
+                                .background(Theme.Palette.control.opacity(0.9),
+                                            in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                         }
-                        .frame(width: rect.width, height: rect.height)
-                        .offset(x: rect.minX, y: rect.minY)
-                        .allowsHitTesting(false)
-                        .contentShape(Rectangle())
-                        .onTapGesture { controller.togglePlay() }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Reset zoom"))
+                        .padding(Theme.Space.m)
+                        .frame(maxWidth: .infinity, alignment: .topTrailing)
                     }
                 } else if let error = controller.loadError {
                     Text(error)
@@ -107,23 +220,159 @@ struct AnalysisWorkspace: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .onChange(of: geo.size) { zoom = StageZoom() }
         }
         .clipped()
     }
 
+    /// One finger or the Pencil: draws (Pencil always, finger unless Pencil-only),
+    /// pans when zoomed, otherwise scrubs frames by dragging and plays/pauses on tap.
+    private func handle(_ touch: StageTouch, rect: CGRect, stage: CGSize) {
+        let space = VideoSpace(size: rect.size)
+        func local(_ p: CGPoint) -> CGPoint {
+            let content = zoom.toContent(p)
+            return CGPoint(x: content.x - rect.minX, y: content.y - rect.minY)
+        }
+        switch touch.phase {
+        case .began:
+            route.start = touch.location
+            route.last = touch.location
+            route.steppedFrames = 0
+            route.moved = false
+            if showsTools && (touch.isPencil || fingerDraws) {
+                route.kind = .draw
+                controller.pause()
+                interaction.begin(at: local(touch.location), space: space)
+            } else if zoom.isZoomed {
+                route.kind = .pan
+            } else {
+                route.kind = showsTools ? .scrub : .tap
+            }
+        case .moved:
+            if hypot(touch.location.x - route.start.x, touch.location.y - route.start.y) > 8 { route.moved = true }
+            switch route.kind {
+            case .draw:
+                interaction.update(to: local(touch.location), space: space)
+            case .pan:
+                zoom.pan(by: CGSize(width: touch.location.x - route.last.x, height: touch.location.y - route.last.y), in: stage)
+            case .scrub:
+                let frames = Int((touch.location.x - route.start.x) / TouchRoute.pointsPerFrame)
+                if frames != route.steppedFrames {
+                    controller.step(frames: frames - route.steppedFrames)
+                    route.steppedFrames = frames
+                }
+            case .tap:
+                break
+            }
+            route.last = touch.location
+        case .ended:
+            switch route.kind {
+            case .draw:
+                interaction.end(at: local(touch.location), space: space, tapCount: touch.tapCount)
+            case .pan, .scrub, .tap:
+                if !route.moved { controller.togglePlay() }
+            }
+        case .cancelled:
+            if route.kind == .draw { interaction.cancel() }
+        }
+    }
+
+    // MARK: Loading and closing
+
     private func load() async {
-        store = AnnotationStore(annotations: AnnotationCoding.decode(item.annotationsData))
+        store.load(AnnotationCoding.decode(item.annotationsData))
         store.onChange = { [item, context] annotations in
             item.annotationsData = AnnotationCoding.encode(annotations)
             try? context.save()
         }
+        interaction.currentTime = { [controller] in controller.currentTime }
         guard let url = item.mediaURL else { return }
         await controller.load(url: url, window: item.playWindow)
+        interaction.videoSize = controller.naturalSize
     }
 
     private func close() {
+        if recorder.isRecording {
+            Task {
+                await finishRecording(share: false)
+                closeNow()
+            }
+        } else {
+            closeNow()
+        }
+    }
+
+    private func closeNow() {
         controller.tearDown()
         item.workspaceDidClose()
         onClose()
     }
+
+    // MARK: Recording an analysis
+
+    private func startRecording() {
+        controller.beginFrameCapture()
+        controller.player.isMuted = true
+        Task {
+            do {
+                try await recorder.start(
+                    videoSize: controller.naturalSize,
+                    frame: { [controller] in controller.currentFrameImage() },
+                    overlay: { [interaction] in interaction.visibleAnnotations }
+                )
+                if !recorder.hasVoice { show(String(localized: "Microphone access is off; recording without voice.")) }
+            } catch {
+                stopFrameCapture()
+                show(error.localizedDescription)
+            }
+        }
+    }
+
+    private func stopFrameCapture() {
+        controller.endFrameCapture()
+        controller.player.isMuted = false
+    }
+
+    private func finishRecording(share: Bool) async {
+        do {
+            let file = try await recorder.stop()
+            stopFrameCapture()
+            defer { try? FileManager.default.removeItem(at: file) }
+            let clip = try await saveAnalysis(file)
+            if share, let path = clip.videoPath {
+                ExportCenter.shared.share(file: MediaStore.url(for: path), title: clip.title)
+            }
+            show(String(localized: "Analysis saved to Clips."))
+        } catch {
+            stopFrameCapture()
+            show(error.localizedDescription)
+        }
+    }
+
+    private func saveAnalysis(_ file: URL) async throws -> Clip {
+        let path = try MediaStore.importVideo(from: file)
+        let stored = MediaStore.url(for: path)
+        let duration = await MediaStore.duration(of: stored)
+        let match = (item as? Match) ?? (item as? Clip)?.match
+        let clip = Clip(title: String(localized: "Analysis: \(item.displayTitle)"), match: match, videoPath: path,
+                        start: 0, end: duration, kind: .analysis)
+        clip.thumbnailPath = await MediaStore.makeThumbnail(for: stored, at: min(1, duration / 2))
+        context.insert(clip)
+        try context.save()
+        return clip
+    }
+}
+
+/// What the current single touch on the stage is doing.
+private final class TouchRoute {
+    enum Kind { case draw, pan, scrub, tap }
+
+    /// Finger travel per frame when scrubbing on the video.
+    static let pointsPerFrame: CGFloat = 12
+
+    var kind: Kind = .tap
+    var start: CGPoint = .zero
+    var last: CGPoint = .zero
+    var steppedFrames = 0
+    var moved = false
 }

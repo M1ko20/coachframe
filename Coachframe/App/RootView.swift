@@ -46,7 +46,12 @@ struct RootView: View {
             NavigationStack {
                 detail
             }
-            .overlay(alignment: .bottom) { UploadBanner() }
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    ExportBanner()
+                    UploadBanner()
+                }
+            }
         }
         .fullScreenCover(item: $open) { item in
             AnalysisWorkspace(item: item.analyzable) { open = nil }

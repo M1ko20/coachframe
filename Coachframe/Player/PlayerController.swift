@@ -1,5 +1,7 @@
 import AVFoundation
 import Combine
+import CoreImage
+import ImageIO
 import Observation
 
 /// Wraps `AVPlayer` for the analysis workspace.
@@ -32,6 +34,10 @@ final class PlayerController {
     @ObservationIgnored private var seekTarget: Double?
     /// Restricts playback to part of the item (clips inside a longer file).
     @ObservationIgnored private(set) var window: ClosedRange<Double>?
+    /// How the decoded frames must be turned to look upright.
+    @ObservationIgnored private var orientation: CGImagePropertyOrientation = .up
+    @ObservationIgnored private var videoOutput: AVPlayerItemVideoOutput?
+    @ObservationIgnored private var lastFrame: CVPixelBuffer?
 
     init() {
         player.actionAtItemEnd = .pause
@@ -70,6 +76,7 @@ final class PlayerController {
                 let rotated = CGRect(origin: .zero, size: natural).applying(transform).size
                 size = CGSize(width: abs(rotated.width), height: abs(rotated.height))
                 if nominal > 0 { frameRate = nominal }
+                orientation = Self.orientation(for: transform)
             }
             let item = AVPlayerItem(asset: asset)
             item.preferredForwardBufferDuration = 2
@@ -190,7 +197,49 @@ final class PlayerController {
         }
     }
 
+    // MARK: Frames (analysis recording)
+
+    /// Starts copying decoded frames so `currentFrameImage()` works.
+    func beginFrameCapture() {
+        guard videoOutput == nil, let item = player.currentItem else { return }
+        let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [String: String](),
+        ])
+        item.add(output)
+        videoOutput = output
+        // A paused player decodes nothing new; a seek in place delivers the current frame.
+        if !isPlaying { seek(to: currentTime) }
+    }
+
+    func endFrameCapture() {
+        if let videoOutput { player.currentItem?.remove(videoOutput) }
+        videoOutput = nil
+        lastFrame = nil
+    }
+
+    /// The frame on screen, upright. Keeps the last one while paused.
+    func currentFrameImage() -> CIImage? {
+        guard let videoOutput, let item = player.currentItem else { return nil }
+        let time = item.currentTime()
+        if videoOutput.hasNewPixelBuffer(forItemTime: time),
+           let buffer = videoOutput.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) {
+            lastFrame = buffer
+        }
+        return lastFrame.map { CIImage(cvPixelBuffer: $0).oriented(orientation) }
+    }
+
+    nonisolated static func orientation(for t: CGAffineTransform) -> CGImagePropertyOrientation {
+        switch (t.a, t.b, t.c, t.d) {
+        case (0, 1, -1, 0): .right
+        case (0, -1, 1, 0): .left
+        case (-1, 0, 0, -1): .down
+        default: .up
+        }
+    }
+
     func tearDown() {
+        endFrameCapture()
         player.pause()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil

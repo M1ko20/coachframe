@@ -39,6 +39,7 @@ struct MatchGrid: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
+                        ExportButton(item: match)
                         ShareToTeamMenu(item: match)
                         Button {
                             newTitle = match.title
@@ -196,11 +197,12 @@ struct ClipGrid: View {
                             title: clip.title,
                             thumbnailURL: (clip.thumbnailPath ?? clip.match?.thumbnailPath).map(MediaStore.url(for:)),
                             duration: clip.duration,
-                            subtitle: clip.match?.title ?? clip.createdAt.formatted(date: .abbreviated, time: .omitted)
+                            subtitle: subtitle(for: clip)
                         )
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
+                        ExportButton(item: clip)
                         ShareToTeamMenu(item: clip)
                         Button(role: .destructive) {
                             MediaStore.remove(clip.videoPath)
@@ -217,6 +219,15 @@ struct ClipGrid: View {
         .background(Theme.Palette.stage)
         .navigationTitle("Clips")
         .searchable(text: $search, prompt: Text("Search"))
+    }
+
+    private func subtitle(for clip: Clip) -> String {
+        let source = clip.match?.title ?? clip.createdAt.formatted(date: .abbreviated, time: .omitted)
+        switch clip.kind {
+        case .clip: return source
+        case .analysis: return String(localized: "Recorded analysis") + " · " + source
+        case .reel: return String(localized: "Highlights") + " · " + source
+        }
     }
 }
 

@@ -48,6 +48,7 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Coachframe records the match so you can replay the last seconds as a clip."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Coachframe records the sound of the match and your voice when you record an analysis."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Coachframe opens match videos from your photo library."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Coachframe saves exported videos to your photo library."
         INFOPLIST_KEY_CFBundleDisplayName: Coachframe
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports
   CoachframeTests:

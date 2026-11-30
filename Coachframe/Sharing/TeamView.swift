@@ -44,6 +44,7 @@ struct TeamView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
+                        if video.isDownloaded { ExportButton(item: video) }
                         Button(role: .destructive) { Task { await store.delete(video, context: context) } } label: {
                             Label("Delete for everyone", systemImage: "trash")
                         }

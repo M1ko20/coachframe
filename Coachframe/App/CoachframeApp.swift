@@ -18,6 +18,10 @@ struct CoachframeApp: App {
         }
     }()
 
+    init() {
+        ExportCenter.removeOldExports()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

@@ -417,7 +417,7 @@ extension TeamStore.UploadSource {
                       recordedAt: match.date, annotationsData: match.annotationsData,
                       thumbnailURL: match.thumbnailPath.map(MediaStore.url(for:)))
         case let clip as Clip:
-            self.init(title: clip.match.map { "\($0.title) – \(clip.title)" } ?? clip.title, kind: .clip,
+            self.init(title: ExportCenter.exportTitle(for: clip), kind: clip.kind == .analysis ? .analysis : .clip,
                       fileURL: url, window: clip.playWindow, duration: clip.duration,
                       recordedAt: clip.match?.date ?? clip.createdAt, annotationsData: clip.annotationsData,
                       thumbnailURL: (clip.thumbnailPath ?? clip.match?.thumbnailPath).map(MediaStore.url(for:)))

@@ -22,6 +22,16 @@ final class AnnotationStore {
         self.annotations = annotations
     }
 
+    /// Replaces everything without history or `onChange` (loading a video).
+    func load(_ annotations: [Annotation]) {
+        self.annotations = annotations
+        selectedID = nil
+        undoStack.removeAll()
+        redoStack.removeAll()
+        canUndo = false
+        canRedo = false
+    }
+
     var selected: Annotation? {
         selectedID.flatMap { id in annotations.first { $0.id == id } }
     }

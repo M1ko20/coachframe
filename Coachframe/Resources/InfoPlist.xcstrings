@@ -41,6 +41,24 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "comment": "Privacy - Photo Library Additions Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coachframe ukládá exportovaná videa do vaší knihovny fotek."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Coachframe saves exported videos to your photo library."
+          }
+        }
+      }
     }
   }
 }
