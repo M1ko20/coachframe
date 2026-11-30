@@ -13,13 +13,13 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 
 ## 1. Před prvním spuštěním na iPadu (nevratné)
 
-- [ ] Rozhodnout finální **bundle ID** (teď `app.playmaker.Playmaker`) a **iCloud kontejner**
+- [ ] Rozhodnout finální **bundle ID** (teď `app.playmaker.Playmaker`, podle Bedrivalu spíš `cz.mikolas.<název>`) a **iCloud kontejner**
       (teď `iCloud.app.playmaker.Playmaker`). Kontejner se při prvním podepsaném buildu zaregistruje
       a **nejde smazat ani přejmenovat**. Případnou změnu udělej v `project.yml` a v `CloudConfig.containerID`.
 
 ## 2. Weby (URL pro App Store Connect)
 
-- [ ] V `docs/index.html` a `docs/privacy.html` nahradit `KONTAKT@EXAMPLE.COM` kontaktním e-mailem.
+- [x] Kontaktní e-mail v `docs/` (larpcorp@seznam.cz).
 - [ ] Zveřejnit složku `docs/`, například přes GitHub Pages (Settings › Pages › branch `main`, složka `/docs`).
   - Support URL: `https://<uzivatel>.github.io/<repo>/`
   - Privacy Policy URL: `https://<uzivatel>.github.io/<repo>/privacy.html`
@@ -38,7 +38,7 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 | Pole | Hodnota |
 |---|---|
 | Platforma | iOS (jen iPad) |
-| Název | **Playmaker** je skoro jistě obsazený. Návrhy: `Playmaker: Video Coach`, `Playmaker Coach`, `Playmaker – rozbor videa` |
+| Název | **Playmaker** je obsazený (Football Playmaker X…). Volné podle vyhledávání v App Store (30. 11. 2026): `Benchcam`, `Coachframe`, `Mantinel`. Podtitul dává kontext, např. `Mantinel: Video Coach` |
 | Primární jazyk | čeština |
 | Bundle ID | viz bod 1 |
 | SKU | `playmaker-ipad` |
