@@ -1,4 +1,5 @@
 import Observation
+import SwiftData
 import SwiftUI
 import UIKit
 
@@ -48,17 +49,44 @@ final class ExportCenter {
 
     func dismiss() { job = nil }
 
+    /// Joins `parts` of the match into a new clip in the library (no re-encoding).
+    func makeReel(from match: Match, parts: [ClosedRange<Double>], title: String, context: ModelContext,
+                  onDone: @escaping (Clip) -> Void) {
+        guard !isBusy, let source = match.mediaURL else { return }
+        let path = "videos/\(UUID().uuidString).mp4"
+        let output = MediaStore.url(for: path)
+        job = Job(title: title)
+        Task {
+            do {
+                try FileManager.default.createDirectory(at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try await VideoExporter.exportReel(source, parts: parts, to: output, progress: Self.reportProgress)
+                let duration = await MediaStore.duration(of: output)
+                let clip = Clip(title: title, match: match, videoPath: path, start: 0, end: duration, kind: .reel)
+                clip.thumbnailPath = await MediaStore.makeThumbnail(for: output, at: min(1, duration / 2))
+                context.insert(clip)
+                try context.save()
+                job = nil
+                onDone(clip)
+            } catch {
+                try? FileManager.default.removeItem(at: output)
+                job?.error = error.localizedDescription
+            }
+        }
+    }
+
+    private static let reportProgress: @Sendable (Double) -> Void = { value in
+        Task { @MainActor in
+            if ExportCenter.shared.job?.error == nil { ExportCenter.shared.job?.progress = value }
+        }
+    }
+
     private func run(title: String,
                      work: @escaping (URL, @escaping @Sendable (Double) -> Void) async throws -> Void) {
         job = Job(title: title)
         Task {
             do {
                 let output = try Self.outputURL(title: title)
-                try await work(output) { value in
-                    Task { @MainActor in
-                        if ExportCenter.shared.job?.error == nil { ExportCenter.shared.job?.progress = value }
-                    }
-                }
+                try await work(output, Self.reportProgress)
                 job = nil
                 Self.present(output)
             } catch {

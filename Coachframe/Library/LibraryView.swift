@@ -16,6 +16,7 @@ struct MatchGrid: View {
     @State private var importing = false
     @State private var importError: String?
     @State private var renaming: Match?
+    @State private var highlights: Match?
     @State private var newTitle = ""
 
     private var filtered: [Match] {
@@ -40,6 +41,11 @@ struct MatchGrid: View {
                     .buttonStyle(.plain)
                     .contextMenu {
                         ExportButton(item: match)
+                        if !match.markers.isEmpty {
+                            Button { highlights = match } label: {
+                                Label("Create highlights", systemImage: "film.stack")
+                            }
+                        }
                         ShareToTeamMenu(item: match)
                         Button {
                             newTitle = match.title
@@ -78,6 +84,9 @@ struct MatchGrid: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(importError ?? "")
+        }
+        .sheet(item: $highlights) { match in
+            HighlightsSheet(match: match) { clip in open = .clip(clip) }
         }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newTitle)

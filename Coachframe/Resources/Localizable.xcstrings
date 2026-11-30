@@ -21,12 +21,32 @@
         }
       }
     },
+    "Add marker": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat značku"
+          }
+        }
+      }
+    },
     "Add text": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Přidat text"
+          }
+        }
+      }
+    },
+    "After": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po"
           }
         }
       }
@@ -61,6 +81,16 @@
         }
       }
     },
+    "Around each marker": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolem každé značky"
+          }
+        }
+      }
+    },
     "Arrow": {
       "localizations": {
         "cs": {
@@ -77,6 +107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "O 5 sekund zpět"
+          }
+        }
+      }
+    },
+    "Before": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Před"
           }
         }
       }
@@ -250,6 +290,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nejdřív vytvořte tým"
+          }
+        }
+      }
+    },
+    "Create highlights": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvořit sestřih"
           }
         }
       }
@@ -504,6 +554,26 @@
         }
       }
     },
+    "Highlights saved to Clips: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sestřih je uložený v Klipech: %@"
+          }
+        }
+      }
+    },
+    "Highlights: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sestřih: %@"
+          }
+        }
+      }
+    },
     "iCloud": {
       "localizations": {
         "cs": {
@@ -614,6 +684,16 @@
         }
       }
     },
+    "Length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka"
+          }
+        }
+      }
+    },
     "Library": {
       "localizations": {
         "cs": {
@@ -690,6 +770,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chyba"
+          }
+        }
+      }
+    },
+    "Moments": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momenty"
           }
         }
       }
@@ -820,6 +910,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oranžová"
+          }
+        }
+      }
+    },
+    "Overlapping moments are joined. The video is not re-encoded, so it is ready in seconds.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Překrývající se momenty se spojí. Video se nepřekódovává, takže je hotové za pár sekund."
           }
         }
       }
@@ -1300,6 +1400,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tloušťka"
+          }
+        }
+      }
+    },
+    "This match has no markers yet. Add them while watching (flag in the top bar) or during a live match.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zápas zatím nemá žádné značky. Přidejte je při sledování (vlaječka v horní liště) nebo během živého zápasu."
           }
         }
       }

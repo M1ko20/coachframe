@@ -18,6 +18,7 @@ struct AnalysisWorkspace: View {
     @State private var zoom = StageZoom()
     @State private var route = TouchRoute()
     @State private var notice: String?
+    @State private var showsHighlights = false
     @AppStorage("fingerDraws") private var fingerDraws = true
 
     init(item: any Analyzable, onClose: @escaping () -> Void) {
@@ -66,6 +67,13 @@ struct AnalysisWorkspace: View {
             Button("Cancel", role: .cancel) { interaction.textPrompt = nil }
             Button("Done") { interaction.commitText() }
         }
+        .sheet(isPresented: $showsHighlights) {
+            if let match = item as? Match {
+                HighlightsSheet(match: match) { clip in
+                    show(String(localized: "Highlights saved to Clips: \(clip.title)"))
+                }
+            }
+        }
         .task {
             await load()
             #if DEBUG
@@ -96,6 +104,10 @@ struct AnalysisWorkspace: View {
             if recorder.isRecording || recorder.phase == .finishing {
                 recordingControls
             } else {
+                if let match = markerMatch {
+                    MarkerMenu(onAdd: { addMarker($0, to: match) },
+                               onHighlights: item is Match ? { showsHighlights = true } : nil)
+                }
                 ToolButton(systemImage: "record.circle", label: "Record analysis") { startRecording() }
                     .keyboardShortcut("r", modifiers: [])
                     .disabled(!controller.isReady || recorder.phase != .idle)
@@ -306,6 +318,22 @@ struct AnalysisWorkspace: View {
         controller.tearDown()
         item.workspaceDidClose()
         onClose()
+    }
+
+    // MARK: Markers
+
+    /// The match whose markers this view shows and adds (a match, or a clip window into one).
+    private var markerMatch: Match? {
+        if let match = item as? Match { return match }
+        if let clip = item as? Clip, clip.playWindow != nil { return clip.match }
+        return nil
+    }
+
+    private func addMarker(_ kind: MarkerKind, to match: Match) {
+        let time = (item.playWindow?.lowerBound ?? 0) + controller.currentTime
+        context.insert(Marker(match: match, time: time, kind: kind))
+        try? context.save()
+        show(String(localized: kind.label) + " · " + FrameMath.timecode(controller.currentTime))
     }
 
     // MARK: Recording an analysis

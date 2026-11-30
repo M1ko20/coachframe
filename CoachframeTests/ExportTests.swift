@@ -146,3 +146,15 @@ struct StageZoomTests {
         #expect(zoom.scale == 1 && zoom.offset == .zero)
     }
 }
+
+struct ReelPlannerTests {
+    @Test func windowsAroundMarkersAreClampedAndMerged() {
+        let parts = ReelPlanner.parts(times: [30, 5, 33, 100], before: 8, after: 4, duration: 102)
+        #expect(parts == [0...9, 22...37, 92...102])
+        #expect(ReelPlanner.totalDuration(parts) == 9 + 15 + 10)
+    }
+
+    @Test func noMarkersNoParts() {
+        #expect(ReelPlanner.parts(times: [], before: 8, after: 4, duration: 60).isEmpty)
+    }
+}
