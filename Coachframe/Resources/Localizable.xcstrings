@@ -31,6 +31,46 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat"
+          }
+        }
+      }
+    },
+    "Add a step, move the players, then play.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidej krok, posuň hráče a pusť to."
+          }
+        }
+      }
+    },
+    "Add clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat klipy"
+          }
+        }
+      }
+    },
+    "Add clips, analyses or highlights to show them at the meeting.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidej klipy, rozbory nebo sestřihy, které chceš na poradě ukázat."
+          }
+        }
+      }
+    },
     "Add marker": {
       "localizations": {
         "cs": {
@@ -41,12 +81,32 @@
         }
       }
     },
+    "Add step": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat krok"
+          }
+        }
+      }
+    },
     "Add text": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Přidat text"
+          }
+        }
+      }
+    },
+    "Add to playlist": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do playlistu"
           }
         }
       }
@@ -434,6 +494,16 @@
         }
       }
     },
+    "Delete step": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat krok"
+          }
+        }
+      }
+    },
     "Delete team": {
       "localizations": {
         "cs": {
@@ -514,6 +584,36 @@
         }
       }
     },
+    "Edit": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit"
+          }
+        }
+      }
+    },
+    "Edit marker": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit značku"
+          }
+        }
+      }
+    },
+    "Edit markers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit značky"
+          }
+        }
+      }
+    },
     "Edit text": {
       "localizations": {
         "cs": {
@@ -560,6 +660,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportuji video"
+          }
+        }
+      }
+    },
+    "Following the player…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleduju hráče…"
           }
         }
       }
@@ -650,6 +760,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zelená"
+          }
+        }
+      }
+    },
+    "Half rink": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polovina hřiště"
+          }
+        }
+      }
+    },
+    "Hidden markers are not offered during a match. Markers you already added keep their name.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skryté značky se během zápasu nenabízí. Už přidané značky si název ponechají."
           }
         }
       }
@@ -804,6 +934,16 @@
         }
       }
     },
+    "Leave empty for the original name: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nech prázdné pro původní název: %@"
+          }
+        }
+      }
+    },
     "Leave team": {
       "localizations": {
         "cs": {
@@ -854,12 +994,42 @@
         }
       }
     },
+    "Line up clips for a team meeting and play them one after another.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seřaď klipy na poradu s týmem a pusť je jeden po druhém."
+          }
+        }
+      }
+    },
     "Loop from here": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Opakovat odsud"
+          }
+        }
+      }
+    },
+    "Lost the player right away. Try tapping the middle of their body.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hráče se nepodařilo sledovat. Zkus klepnout doprostřed jeho těla."
+          }
+        }
+      }
+    },
+    "Marker": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Značka"
           }
         }
       }
@@ -884,12 +1054,32 @@
         }
       }
     },
+    "Match statistics": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistiky zápasu"
+          }
+        }
+      }
+    },
     "Matches": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zápasy"
+          }
+        }
+      }
+    },
+    "Meeting %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porada %@"
           }
         }
       }
@@ -954,12 +1144,42 @@
         }
       }
     },
+    "New marker": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nová značka"
+          }
+        }
+      }
+    },
+    "New playlist": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nový playlist"
+          }
+        }
+      }
+    },
     "New team": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Nový tým"
+          }
+        }
+      }
+    },
+    "Next clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další klip"
           }
         }
       }
@@ -1010,6 +1230,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chybí připojení k internetu. Zkuste to znovu, až budete online."
+          }
+        }
+      }
+    },
+    "No more clips to add. Make clips during a match or from a video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné další klipy k přidání. Klipy uděláš během zápasu nebo z videa."
           }
         }
       }
@@ -1134,6 +1364,16 @@
         }
       }
     },
+    "Play the steps": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát kroky"
+          }
+        }
+      }
+    },
     "Playback speed": {
       "localizations": {
         "cs": {
@@ -1144,12 +1384,52 @@
         }
       }
     },
+    "Player": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hráč"
+          }
+        }
+      }
+    },
+    "Playlists": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlisty"
+          }
+        }
+      }
+    },
     "Power play": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Přesilovka"
+          }
+        }
+      }
+    },
+    "Present": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promítat"
+          }
+        }
+      }
+    },
+    "Previous clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Předchozí klip"
           }
         }
       }
@@ -1264,6 +1544,16 @@
         }
       }
     },
+    "Rink": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hřiště"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "cs": {
@@ -1324,6 +1614,16 @@
         }
       }
     },
+    "Share as image": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílet jako obrázek"
+          }
+        }
+      }
+    },
     "Share to team": {
       "localizations": {
         "cs": {
@@ -1340,6 +1640,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sdílím do týmu %@"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit"
           }
         }
       }
@@ -1394,12 +1704,52 @@
         }
       }
     },
+    "Spotlight": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reflektor"
+          }
+        }
+      }
+    },
+    "Spotlight on for %lld s. Play to see it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reflektor svítí %lld s. Pusť video a uvidíš ho."
+          }
+        }
+      }
+    },
     "Start": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Začít"
+          }
+        }
+      }
+    },
+    "Statistics: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistiky: %@"
+          }
+        }
+      }
+    },
+    "Step %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krok %lld"
           }
         }
       }
@@ -1434,6 +1784,16 @@
         }
       }
     },
+    "Stop playback": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastavit přehrávání"
+          }
+        }
+      }
+    },
     "Stop recording": {
       "localizations": {
         "cs": {
@@ -1460,6 +1820,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Úložiště je skoro plné, zbývá %@."
+          }
+        }
+      }
+    },
+    "Symbol": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol"
+          }
+        }
+      }
+    },
+    "Tactics board": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taktická tabule"
           }
         }
       }
@@ -1590,6 +1970,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video se nepodařilo exportovat."
+          }
+        }
+      }
+    },
+    "The video could not be read.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video nejde přečíst."
           }
         }
       }
@@ -1730,6 +2120,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bílá"
+          }
+        }
+      }
+    },
+    "Whole rink": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celé hřiště"
           }
         }
       }

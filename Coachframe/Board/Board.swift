@@ -109,7 +109,7 @@ struct BoardGrid: View {
                 .aspectRatio(RinkRenderer.size.width / RinkRenderer.size.height, contentMode: .fit)
                 .overlay(alignment: .bottomTrailing) {
                     if board.stepsData != nil {
-                        Label("\(board.steps.count)", systemImage: "play.square.stack")
+                        Label { Text(verbatim: "\(board.steps.count)") } icon: { Image(systemName: "play.square.stack") }
                             .font(Theme.Font.caption)
                             .foregroundStyle(Theme.Palette.textPrimary)
                             .padding(.horizontal, Theme.Space.s)

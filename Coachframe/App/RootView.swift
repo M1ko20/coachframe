@@ -5,6 +5,7 @@ enum SidebarItem: Hashable {
     case matches
     case clips
     case boards
+    case playlists
     case team(String)
 }
 
@@ -39,6 +40,7 @@ struct RootView: View {
     @State private var openBoard: Board?
     @State private var showsLiveSetup = false
     @State private var showsCameraMode = false
+    @State private var debugPresentation: [Clip]?
     @State private var showsNewTeam = false
     @State private var live: LiveSession?
     @State private var teams = TeamStore.shared
@@ -92,7 +94,11 @@ struct RootView: View {
         }
         #if DEBUG
         .task { await DebugSeed.run(context: context, open: { open = $0 }, openBoard: { openBoard = $0 },
-                                     openCameraMode: { showsCameraMode = true }, startLive: { live = $0 }) }
+                                     openCameraMode: { showsCameraMode = true }, startLive: { live = $0 },
+                                     select: { selection = $0 }, present: { debugPresentation = $0 }) }
+        .fullScreenCover(isPresented: Binding(get: { debugPresentation != nil }, set: { if !$0 { debugPresentation = nil } })) {
+            PresentationView(clips: debugPresentation ?? [], startIndex: 0) { debugPresentation = nil }
+        }
         #endif
     }
 
@@ -102,6 +108,7 @@ struct RootView: View {
                 Label("Matches", systemImage: "film.stack").tag(SidebarItem.matches)
                 Label("Clips", systemImage: "scissors").tag(SidebarItem.clips)
                 Label("Tactics boards", systemImage: "sportscourt").tag(SidebarItem.boards)
+                Label("Playlists", systemImage: "list.and.film").tag(SidebarItem.playlists)
             }
             Section("Teams") {
                 switch teams.availability {
@@ -170,6 +177,8 @@ struct RootView: View {
             ClipGrid(open: $open)
         case .boards:
             BoardGrid(open: $openBoard)
+        case .playlists:
+            PlaylistList()
         case .team(let id):
             if let team = teams.teams.first(where: { $0.id == id }) {
                 TeamView(team: team, open: $open).id(team.id)

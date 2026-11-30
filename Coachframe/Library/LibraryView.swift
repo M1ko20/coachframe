@@ -230,6 +230,7 @@ struct ClipGrid: View {
                     .buttonStyle(.plain)
                     .contextMenu {
                         ExportButton(item: clip)
+                        AddToPlaylistMenu(clip: clip)
                         ShareToTeamMenu(item: clip)
                         Button(role: .destructive) {
                             MediaStore.remove(clip.videoPath)

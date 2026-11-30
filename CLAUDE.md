@@ -72,7 +72,11 @@ CoachframeTests/
 
 ### Kresby
 - Vektorové tvary: volná čára, čára, šipka, kruh (vždy kulatý, kreslí se ze
-  středu), obdélník, text. 8 barev, 4 tloušťky, styl plná / čárkovaná / tečkovaná.
+  středu), obdélník, text, žeton hráče (tabule), reflektor (video).
+- Reflektor (`.spotlight`): klepnutí na hráče spustí Vision `VNTrackObjectRequest`
+  (`SpotlightTracker`) až 8 s dopředu. Klíče jsou v čase klipu. Renderer kreslí jen
+  „zmrazené“ kresby (`frozen(at:)`), takže plátno, nahrávání i export ukazují totéž.
+  Export kreslí reflektor po snímcích jen tehdy, když nějaký je. 8 barev, 4 tloušťky, styl plná / čárkovaná / tečkovaná.
   Každý nástroj si pamatuje vlastní styl.
 - **Souřadnice normalizované 0–1 vůči snímku videa**, tloušťky v tisícinách
   výšky videa. Overlay leží přesně nad `videoRect` (aspect-fit), takže kresby
@@ -143,9 +147,23 @@ CoachframeTests/
 - Sestřih: `ReelPlanner.parts` dělá okna kolem značek (sloučí překryvy),
   `VideoExporter.exportReel` je spojí přes `AVMutableComposition` bez překódování.
 - Značky jde přidávat i při rozboru (vlaječka v horní liště), nejen živě.
+- Typy značek (`MarkerCatalog`, UserDefaults): vestavěné (`MarkerKind`) jde přejmenovat
+  a skrýt, vlastní i smazat. `Marker.kindRaw` je id typu, `Marker.name` si drží název
+  pro případ smazaného typu.
+- Statistiky zápasu (`MarkerStats` čistý typ, `MatchStatsSheet`): skóre z gólových značek,
+  počet a časová osa pro každý typ, sdílení jako PNG, klepnutím na řádek sestřih toho typu.
+- Playlist (`Playlist`, `PresentationView`): klipy v pořadí pro poradu, promítání přes
+  celou obrazovku s kresbami a automatickým přechodem na další klip. Na TV jde přes
+  zrcadlení (AirPlay nebo kabel).
 - Taktická tabule (`Board`): hřiště kreslí `RinkRenderer` (40 × 20 m podle IFF)
   pro obrazovku, export PNG i nahraný rozbor. Kresby používají stejné nástroje
-  a souřadnice jako video, poměr stran je `RinkRenderer.size` (42 × 22 m včetně okraje).
+  a souřadnice jako video, poměr stran je `RinkLayout.size` (celé hřiště 42 × 22 m,
+  polovina 22 × 22 m, obojí včetně okraje).
+- Žetony hráčů (`.player`, nástroj jen na tabuli): klepnutí přidá další volné číslo
+  dané barvy, tah posune, dvojité klepnutí změní číslo.
+- Kroky tabule (`Board.steps`, `BoardAnimation` čistý typ): krok je kopie předchozího,
+  hráči se stejným id se mezi kroky plynule posunou, ostatní kresby se přepnou v půlce.
+  `annotationsData` je vždy první krok (náhledy).
   Na vysoké ploše (telefon nebo iPad na výšku) se hřiště otočí o 90° doprava, aby bylo co
   největší (`BoardLayout`, převod dotyků je v testech). Kresby se ukládají pořád v neotočených souřadnicích.
 - Úzká šířka (`horizontalSizeClass == .compact`, iPhone na výšku): rozbor má méně tlačítek
@@ -255,6 +273,9 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-autoRecord <s>` (s `-openFirst`): nahraje rozbor dlouhý N s a otevře sdílení
 - `-cameraMode YES` (+ `-seedVideo`, `-autoAccept YES`): zařízení jako kamera; `-livePeer YES`: iPad nahrává z první nalezené
 - `-openBoard YES`: otevře taktickou tabuli s ukázkovou kresbou
+- `-demoMarkers YES` (s `-openFirst`): ukázkové značky; `-openStats YES` otevře statistiky
+- `-playBoard YES` (s `-openBoard`): přehraje kroky tabule; `-boardLayout half`: polovina hřiště
+- `-demoPlaylist YES`: playlist ze dvou klipů; `-present YES` ho rovnou promítá
 - `-openClip YES`: otevře klip nejnovějšího zápasu (případně ho vytvoří), `-startTrim YES` rovnou spustí ořez
 - `-AppleLanguages "(cs)"`: české UI
 

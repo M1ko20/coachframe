@@ -83,7 +83,8 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > ŽIVĚ NA STŘÍDAČCE
 > • Nahrávejte zápas kamerou iPadu, USB-C kamerou nebo iPhonem na tribuně (bezdrátově, bez internetu)
 > • Jedním klepnutím přehrajete posledních 10, 20, 30 nebo 60 sekund a nahrávání přitom běží dál
-> • Rychlé značky: gól, šance, chyba, přesilovka, oslabení
+> • Rychlé značky: gól, šance, chyba, přesilovka, oslabení, nebo vlastní
+> • Statistiky zápasu ze značek: skóre, počty a kdy se co stalo
 > • Celý zápas i všechny klipy se ukládají průběžně
 >
 > ROZBOR
@@ -91,7 +92,9 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > • Kreslení přímo do videa: čáry, šipky, kruhy, obdélníky, text, volná čára
 > • Nahrajte rozbor se svým hlasem a pošlete ho hráčům jako video
 > • Sestřih ze značek jedním klepnutím (všechny góly, oslabení…)
-> • Taktická tabule s florbalovým hřištěm
+> • Reflektor, který se sám drží na vybraném hráči
+> • Taktická tabule s florbalovým hřištěm, žetony hráčů a animací rozestavení
+> • Playlist na poradu: klipy jeden po druhém přes celou obrazovku
 > • Ovládání prstem i Apple Pencilem, klávesové zkratky
 >
 > TRENÉRSKÝ TÝM
@@ -117,7 +120,8 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > LIVE ON THE BENCH
 > • Record the match with the iPad camera, a USB-C camera or an iPhone in the stands (wireless, no internet needed)
 > • One tap replays the last 10, 20, 30 or 60 seconds while recording continues
-> • Quick markers: goal, chance, mistake, power play, penalty kill
+> • Quick markers: goal, chance, mistake, power play, penalty kill, or your own
+> • Match statistics from your markers: score, counts and when it happened
 > • The whole match and every clip are saved as you go
 >
 > ANALYSIS
@@ -125,7 +129,9 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > • Draw on the video: lines, arrows, circles, rectangles, text, freehand
 > • Record an analysis with your voice and send it to players as a video
 > • Highlight reels from your markers in one tap (all goals, penalty kills…)
-> • Tactics board with a floorball rink
+> • A spotlight that follows the player you pick
+> • Tactics board with a floorball rink, player tokens and animated plays
+> • Playlists for team meetings: clips one after another, full screen
 > • Finger, Apple Pencil and keyboard shortcuts
 >
 > COACHING STAFF

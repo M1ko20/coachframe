@@ -15,7 +15,8 @@ import SwiftUI
 /// - `-openClip YES` opens a clip of the newest match (makes one if needed); `-startTrim YES` starts trimming it
 enum DebugSeed {
     static func run(context: ModelContext, open: (OpenItem) -> Void, openBoard: (Board) -> Void,
-                    openCameraMode: () -> Void, startLive: (LiveSession) -> Void) async {
+                    openCameraMode: () -> Void, startLive: (LiveSession) -> Void,
+                    select: (SidebarItem) -> Void, present: ([Clip]) -> Void) async {
         if defaults("cameraMode") {
             openCameraMode()
             return
@@ -78,6 +79,24 @@ enum DebugSeed {
                     try? context.save()
                 }
                 open(.clip(clip))
+                return
+            }
+        }
+        if defaults.bool(forKey: "demoPlaylist") {
+            // Two clips of the newest match in a playlist; `-present YES` plays it.
+            var descriptor = FetchDescriptor<Match>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+            descriptor.fetchLimit = 1
+            if let match = try? context.fetch(descriptor).first {
+                let clips = [Clip(title: "Breakout", match: match, videoPath: nil, start: 2, end: 6),
+                             Clip(title: "Pressing", match: match, videoPath: nil, start: 20, end: 24)]
+                clips.forEach(context.insert)
+                clips[0].annotationsData = AnnotationCoding.encode(demoAnnotations)
+                let playlist = Playlist(title: "Meeting before the final")
+                playlist.add(clips)
+                context.insert(playlist)
+                try? context.save()
+                select(.playlists)
+                if defaults.bool(forKey: "present") { present(clips) }
                 return
             }
         }

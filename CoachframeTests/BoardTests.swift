@@ -73,3 +73,18 @@ struct BoardStepsTests {
         #expect(steps.steps.count == 1)
     }
 }
+
+@MainActor
+struct PlaylistTests {
+    @Test func keepsOrderSkipsDuplicatesAndDeletedClips() {
+        let a = Clip(title: "A", match: nil, videoPath: nil, start: 0, end: 1)
+        let b = Clip(title: "B", match: nil, videoPath: nil, start: 0, end: 1)
+        let c = Clip(title: "C", match: nil, videoPath: nil, start: 0, end: 1)
+        let playlist = Playlist(title: "Meeting")
+        playlist.add([b, a])
+        playlist.add([a, c])
+        #expect(playlist.clips(from: [a, b, c]).map(\.title) == ["B", "A", "C"])
+        // A deleted clip simply drops out.
+        #expect(playlist.clips(from: [a, c]).map(\.title) == ["A", "C"])
+    }
+}

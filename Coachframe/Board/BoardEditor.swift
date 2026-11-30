@@ -212,7 +212,7 @@ struct BoardEditor: View {
     private var stepsBar: some View {
         HStack(spacing: Theme.Space.xs) {
             ToolButton(systemImage: player.isPlaying ? "stop.fill" : "play.fill",
-                       label: player.isPlaying ? "Stop" : "Play the steps") { togglePlayback() }
+                       label: player.isPlaying ? "Stop playback" : "Play the steps") { togglePlayback() }
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(steps.steps.count < 2)
             BarDivider()
