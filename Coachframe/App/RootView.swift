@@ -4,6 +4,7 @@ import SwiftUI
 enum SidebarItem: Hashable {
     case matches
     case clips
+    case boards
     case team(String)
 }
 
@@ -34,6 +35,7 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @State private var selection: SidebarItem? = .matches
     @State private var open: OpenItem?
+    @State private var openBoard: Board?
     @State private var showsLiveSetup = false
     @State private var showsNewTeam = false
     @State private var live: LiveSession?
@@ -56,6 +58,9 @@ struct RootView: View {
         .fullScreenCover(item: $open) { item in
             AnalysisWorkspace(item: item.analyzable) { open = nil }
         }
+        .fullScreenCover(item: $openBoard) { board in
+            BoardEditor(board: board) { openBoard = nil }
+        }
         .sheet(isPresented: $showsLiveSetup) {
             LiveSetupView { source, title in
                 showsLiveSetup = false
@@ -77,7 +82,7 @@ struct RootView: View {
         }
         .task { await teams.refresh() }
         #if DEBUG
-        .task { await DebugSeed.run(context: context, open: { open = $0 }, startLive: { live = $0 }) }
+        .task { await DebugSeed.run(context: context, open: { open = $0 }, openBoard: { openBoard = $0 }, startLive: { live = $0 }) }
         #endif
     }
 
@@ -86,6 +91,7 @@ struct RootView: View {
             Section("Library") {
                 Label("Matches", systemImage: "film.stack").tag(SidebarItem.matches)
                 Label("Clips", systemImage: "scissors").tag(SidebarItem.clips)
+                Label("Tactics boards", systemImage: "sportscourt").tag(SidebarItem.boards)
             }
             Section("Teams") {
                 switch teams.availability {
@@ -138,6 +144,8 @@ struct RootView: View {
             MatchGrid(open: $open)
         case .clips:
             ClipGrid(open: $open)
+        case .boards:
+            BoardGrid(open: $openBoard)
         case .team(let id):
             if let team = teams.teams.first(where: { $0.id == id }) {
                 TeamView(team: team, open: $open).id(team.id)

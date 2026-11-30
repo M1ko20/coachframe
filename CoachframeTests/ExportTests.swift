@@ -158,3 +158,24 @@ struct ReelPlannerTests {
         #expect(ReelPlanner.parts(times: [], before: 8, after: 4, duration: 60).isEmpty)
     }
 }
+
+struct TrimSelectionTests {
+    @Test func windowAddsMarginInsideTheFile() {
+        let trim = TrimSelection(clip: 10...40, fileDuration: 45)
+        #expect(trim.window == 0...45)
+        #expect(trim.inPoint == 10 && trim.outPoint == 40)
+        #expect(trim.fileRange == 10...40)
+    }
+
+    @Test func handlesKeepOrderAndMinimumLength() {
+        var trim = TrimSelection(clip: 100...130, fileDuration: 600)
+        #expect(trim.window == 85...145)
+        trim.setIn(50)
+        #expect(trim.inPoint == trim.outPoint - TrimSelection.minimumLength)
+        trim.setIn(-5)
+        #expect(trim.inPoint == 0)
+        trim.setOut(1000)
+        #expect(trim.outPoint == 60)
+        #expect(trim.fileRange == 85...145)
+    }
+}

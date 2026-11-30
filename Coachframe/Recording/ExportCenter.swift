@@ -108,11 +108,24 @@ final class ExportCenter {
         return folder.appending(path: fileName(for: title))
     }
 
-    nonisolated static func fileName(for title: String) -> String {
+    /// Shares data (an image) as a file named `fileName`.
+    func share(data: Data, fileName: String) {
+        do {
+            let folder = Self.directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let output = folder.appending(path: fileName)
+            try data.write(to: output)
+            Self.present(output)
+        } catch {
+            job = Job(title: fileName, error: error.localizedDescription)
+        }
+    }
+
+    nonisolated static func fileName(for title: String, extension ext: String = "mp4") -> String {
         let forbidden = CharacterSet(charactersIn: "/\\?%*|\"<>:").union(.newlines).union(.controlCharacters)
         let cleaned = title.components(separatedBy: forbidden).joined(separator: " ")
             .split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
-        return (cleaned.isEmpty ? "Video" : String(cleaned.prefix(80))) + ".mp4"
+        return (cleaned.isEmpty ? "Video" : String(cleaned.prefix(80))) + "." + ext
     }
 
     /// Old exports are only needed until the share sheet is done.

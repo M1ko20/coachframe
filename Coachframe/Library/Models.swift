@@ -67,6 +67,20 @@ final class Clip {
     var kind: ClipKind { ClipKind(rawValue: kindRaw) ?? .clip }
 }
 
+extension Clip {
+    /// Moves a recorded analysis into the library as a new clip.
+    static func saveAnalysis(_ file: URL, title: String, match: Match?, context: ModelContext) async throws -> Clip {
+        let path = try MediaStore.importVideo(from: file)
+        let stored = MediaStore.url(for: path)
+        let duration = await MediaStore.duration(of: stored)
+        let clip = Clip(title: title, match: match, videoPath: path, start: 0, end: duration, kind: .analysis)
+        clip.thumbnailPath = await MediaStore.makeThumbnail(for: stored, at: min(1, duration / 2))
+        context.insert(clip)
+        try context.save()
+        return clip
+    }
+}
+
 nonisolated enum ClipKind: String, Codable, Sendable {
     /// A window into the match.
     case clip

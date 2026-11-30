@@ -9,8 +9,22 @@ import SwiftUI
 /// - `-startLive YES` starts the live mode with the seed video as the camera
 /// - `-autoClipAfter <s>` in the live mode: marks and opens a clip after s seconds
 /// - `-demoDrawings YES` with `-openFirst`: adds sample drawings (App Store screenshots)
+/// - `-openBoard YES` opens a tactics board with sample drawings
+/// - `-openClip YES` opens a clip of the newest match (makes one if needed); `-startTrim YES` starts trimming it
 enum DebugSeed {
-    static func run(context: ModelContext, open: (OpenItem) -> Void, startLive: (LiveSession) -> Void) async {
+    static func run(context: ModelContext, open: (OpenItem) -> Void, openBoard: (Board) -> Void,
+                    startLive: (LiveSession) -> Void) async {
+        if defaults("openBoard") {
+            let board = (try? context.fetch(FetchDescriptor<Board>()))?.first ?? {
+                let board = Board(title: "Power play 5 on 4")
+                board.annotationsData = AnnotationCoding.encode(demoBoard)
+                context.insert(board)
+                try? context.save()
+                return board
+            }()
+            openBoard(board)
+            return
+        }
         let defaults = UserDefaults.standard
         if let path = defaults.string(forKey: "seedVideo") {
             let wanted = max(1, defaults.integer(forKey: "seedCount"))
@@ -31,6 +45,20 @@ enum DebugSeed {
             }
             if defaults.bool(forKey: "startLive") {
                 startLive(LiveSession(source: FileVideoSource(url: source(path)), title: "Debug live", context: context))
+                return
+            }
+        }
+        if defaults.bool(forKey: "openClip") {
+            var descriptor = FetchDescriptor<Match>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+            descriptor.fetchLimit = 1
+            if let match = try? context.fetch(descriptor).first {
+                let clip = match.clips.first { $0.kind == .clip }
+                    ?? Clip(title: "Debug clip", match: match, videoPath: nil, start: 10, end: 20)
+                if clip.modelContext == nil {
+                    context.insert(clip)
+                    try? context.save()
+                }
+                open(.clip(clip))
                 return
             }
         }
@@ -62,5 +90,23 @@ enum DebugSeed {
     }
 
     private static func source(_ path: String) -> URL { URL(filePath: path) }
+
+    private static func defaults(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
+
+    private static var demoBoard: [Annotation] {
+        let style = { (color: AnnotationColor, dash: StrokeDash) in AnnotationStyle(color: color, width: 6, dash: dash) }
+        return [
+            Annotation(shape: .circle(center: CGPoint(x: 0.62, y: 0.30), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
+            Annotation(shape: .circle(center: CGPoint(x: 0.66, y: 0.72), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
+            Annotation(shape: .circle(center: CGPoint(x: 0.80, y: 0.22), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
+            Annotation(shape: .circle(center: CGPoint(x: 0.82, y: 0.62), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
+            Annotation(shape: .circle(center: CGPoint(x: 0.73, y: 0.50), radius: 28), style: style(.yellow, .solid), anchorTime: 0),
+            Annotation(shape: .arrow(CGPoint(x: 0.62, y: 0.34), CGPoint(x: 0.65, y: 0.66)), style: style(.white, .dashed), anchorTime: 0),
+            Annotation(shape: .arrow(CGPoint(x: 0.68, y: 0.70), CGPoint(x: 0.80, y: 0.56)), style: style(.white, .dashed), anchorTime: 0),
+            Annotation(shape: .arrow(CGPoint(x: 0.82, y: 0.58), CGPoint(x: 0.90, y: 0.49)), style: style(.red, .solid), anchorTime: 0),
+            Annotation(shape: .text(origin: CGPoint(x: 0.56, y: 0.05), string: String(localized: "Pass into space"), fontSize: 44),
+                       style: style(.white, .solid), anchorTime: 0),
+        ]
+    }
 }
 #endif

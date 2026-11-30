@@ -42,6 +42,7 @@ Coachframe/
   Recording/      nahrání rozboru (video + kresby + hlas) → MP4
   Live/           živý režim: zdroje videa, segmentový zápis, buffer, klipy, značky
   Sharing/        CloudKit týmová knihovna, export přes share sheet
+  Board/          taktická tabule (prázdné florbalové hřiště + kresby)
   UI/             sdílené komponenty a styly
   Resources/      Localizable.xcstrings, assets
 CoachframeTests/
@@ -120,6 +121,17 @@ CoachframeTests/
 - Během živého režimu: `isIdleTimerDisabled = true`, sledovat teplotu
   (`ProcessInfo.thermalState`) a volné místo, při nedostatku varovat. Přerušení
   (hovor, zamknutí) nesmí zničit už zapsané segmenty.
+
+### Klipy, sestřihy, tabule
+- `Clip.kind`: `clip` (okno do zápasu, jde oříznout `TrimBar`em, ±15 s kolem
+  původního okna), `analysis` (nahraný rozbor, vlastní soubor), `reel`
+  (sestřih ze značek, vlastní soubor).
+- Sestřih: `ReelPlanner.parts` dělá okna kolem značek (sloučí překryvy),
+  `VideoExporter.exportReel` je spojí přes `AVMutableComposition` bez překódování.
+- Značky jde přidávat i při rozboru (vlaječka v horní liště), nejen živě.
+- Taktická tabule (`Board`): hřiště kreslí `RinkRenderer` (40 × 20 m podle IFF)
+  pro obrazovku, export PNG i nahraný rozbor. Kresby používají stejné nástroje
+  a souřadnice jako video, poměr stran je `RinkRenderer.size` (42 × 22 m včetně okraje).
 
 ### Knihovna a sdílení
 - SwiftData modely: `Match` (zápas, soupeř, datum, zdroj), `Clip` (odkaz na
@@ -223,6 +235,8 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-autoClipAfter <s>`: po N s udělá značku a klip a otevře ho
 - `-demoDrawings YES` (s `-openFirst`): ukázkové kresby
 - `-autoRecord <s>` (s `-openFirst`): nahraje rozbor dlouhý N s a otevře sdílení
+- `-openBoard YES`: otevře taktickou tabuli s ukázkovou kresbou
+- `-openClip YES`: otevře klip nejnovějšího zápasu (případně ho vytvoří), `-startTrim YES` rovnou spustí ořez
 - `-AppleLanguages "(cs)"`: české UI
 
 Testovací video: `ffmpeg -f lavfi -i testsrc=size=1920x1080:rate=30:duration=40 -f lavfi -i sine=duration=40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest TestMedia/sample-match.mp4`

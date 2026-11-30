@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ (copy)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (kopie)"
+          }
+        }
+      }
+    },
     "%lld clips": {
       "localizations": {
         "cs": {
@@ -141,6 +151,16 @@
         }
       }
     },
+    "Board %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabule %lld"
+          }
+        }
+      }
+    },
     "Built-in camera": {
       "localizations": {
         "cs": {
@@ -211,12 +231,32 @@
         }
       }
     },
+    "Clip end": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konec klipu"
+          }
+        }
+      }
+    },
     "Clip length": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Délka klipu"
+          }
+        }
+      }
+    },
+    "Clip start": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek klipu"
           }
         }
       }
@@ -394,6 +434,16 @@
         }
       }
     },
+    "Draw plays on an empty rink and explain them with your voice.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreslete herní situace na prázdné hřiště a vysvětlete je hlasem."
+          }
+        }
+      }
+    },
     "Draw with finger too": {
       "localizations": {
         "cs": {
@@ -404,12 +454,32 @@
         }
       }
     },
+    "Duplicate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikovat"
+          }
+        }
+      }
+    },
     "Edit text": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Upravit text"
+          }
+        }
+      }
+    },
+    "Export image": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportovat obrázek"
           }
         }
       }
@@ -800,6 +870,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Název"
+          }
+        }
+      }
+    },
+    "New board": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nová tabule"
           }
         }
       }
@@ -1284,6 +1364,16 @@
         }
       }
     },
+    "Tactics boards": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taktické tabule"
+          }
+        }
+      }
+    },
     "Team": {
       "localizations": {
         "cs": {
@@ -1420,6 +1510,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tento tým už není dostupný."
+          }
+        }
+      }
+    },
+    "Trim clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznout klip"
           }
         }
       }

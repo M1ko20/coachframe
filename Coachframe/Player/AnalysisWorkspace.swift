@@ -19,6 +19,7 @@ struct AnalysisWorkspace: View {
     @State private var route = TouchRoute()
     @State private var notice: String?
     @State private var showsHighlights = false
+    @State private var trim: TrimSelection?
     @AppStorage("fingerDraws") private var fingerDraws = true
 
     init(item: any Analyzable, onClose: @escaping () -> Void) {
@@ -43,9 +44,18 @@ struct AnalysisWorkspace: View {
             }
             Rectangle().fill(Theme.Palette.separator).frame(height: 1)
             VStack(spacing: 0) {
-                PlaybackTimeline(controller: controller, markers: item.markerTimes, loopRange: controller.loopRange)
+                PlaybackTimeline(controller: controller, markers: trim == nil ? item.markerTimes : [],
+                                 loopRange: controller.loopRange)
                     .frame(height: Theme.Size.timelineHeight)
                     .padding(.horizontal, Theme.Space.s)
+                if trim != nil {
+                    TrimBar(selection: Binding(get: { trim ?? TrimSelection(clip: 0...1, fileDuration: 1) },
+                                               set: { trim = $0; controller.loopRange = $0.inPoint...$0.outPoint }),
+                            onScrub: { controller.pause(); controller.seek(to: $0) },
+                            onCancel: { Task { await endTrim(save: false) } },
+                            onDone: { Task { await endTrim(save: true) } })
+                    Rectangle().fill(Theme.Palette.separator).frame(height: 1)
+                }
                 if showsScrubber {
                     FrameScrubber(controller: controller)
                         .frame(height: Theme.Size.scrubberHeight)
@@ -77,6 +87,7 @@ struct AnalysisWorkspace: View {
         .task {
             await load()
             #if DEBUG
+            if UserDefaults.standard.bool(forKey: "startTrim"), let clip = item as? Clip { await beginTrim(clip) }
             let seconds = UserDefaults.standard.double(forKey: "autoRecord")
             if seconds > 0 {
                 startRecording()
@@ -103,7 +114,12 @@ struct AnalysisWorkspace: View {
             Spacer()
             if recorder.isRecording || recorder.phase == .finishing {
                 recordingControls
-            } else {
+            } else if trim == nil {
+                if let clip = item as? Clip, clip.playWindow != nil {
+                    ToolButton(systemImage: "scissors", label: "Trim clip") { Task { await beginTrim(clip) } }
+                        .keyboardShortcut("t", modifiers: [])
+                        .disabled(!controller.isReady)
+                }
                 if let match = markerMatch {
                     MarkerMenu(onAdd: { addMarker($0, to: match) },
                                onHighlights: item is Match ? { showsHighlights = true } : nil)
@@ -320,6 +336,32 @@ struct AnalysisWorkspace: View {
         onClose()
     }
 
+    // MARK: Trimming a clip
+
+    private func beginTrim(_ clip: Clip) async {
+        guard let url = clip.mediaURL else { return }
+        let fileDuration = await MediaStore.duration(of: url)
+        let selection = TrimSelection(clip: clip.start...clip.end, fileDuration: fileDuration)
+        controller.pause()
+        await controller.load(url: url, window: selection.window)
+        trim = selection
+        controller.loopRange = selection.inPoint...selection.outPoint
+        controller.seek(to: selection.inPoint)
+    }
+
+    private func endTrim(save: Bool) async {
+        guard let selection = trim, let clip = item as? Clip, let url = clip.mediaURL else { return }
+        if save {
+            clip.start = selection.fileRange.lowerBound
+            clip.end = selection.fileRange.upperBound
+            try? context.save()
+        }
+        trim = nil
+        controller.loopRange = nil
+        controller.pause()
+        await controller.load(url: url, window: clip.playWindow)
+    }
+
     // MARK: Markers
 
     /// The match whose markers this view shows and adds (a match, or a clip window into one).
@@ -366,7 +408,8 @@ struct AnalysisWorkspace: View {
             let file = try await recorder.stop()
             stopFrameCapture()
             defer { try? FileManager.default.removeItem(at: file) }
-            let clip = try await saveAnalysis(file)
+            let clip = try await Clip.saveAnalysis(file, title: String(localized: "Analysis: \(item.displayTitle)"),
+                                                   match: (item as? Match) ?? (item as? Clip)?.match, context: context)
             if share, let path = clip.videoPath {
                 ExportCenter.shared.share(file: MediaStore.url(for: path), title: clip.title)
             }
@@ -375,19 +418,6 @@ struct AnalysisWorkspace: View {
             stopFrameCapture()
             show(error.localizedDescription)
         }
-    }
-
-    private func saveAnalysis(_ file: URL) async throws -> Clip {
-        let path = try MediaStore.importVideo(from: file)
-        let stored = MediaStore.url(for: path)
-        let duration = await MediaStore.duration(of: stored)
-        let match = (item as? Match) ?? (item as? Clip)?.match
-        let clip = Clip(title: String(localized: "Analysis: \(item.displayTitle)"), match: match, videoPath: path,
-                        start: 0, end: duration, kind: .analysis)
-        clip.thumbnailPath = await MediaStore.makeThumbnail(for: stored, at: min(1, duration / 2))
-        context.insert(clip)
-        try context.save()
-        return clip
     }
 }
 
