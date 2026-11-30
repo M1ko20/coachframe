@@ -110,6 +110,7 @@ struct AnalysisWorkspace: View {
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "startTrim"), let clip = item as? Clip { await beginTrim(clip) }
             if UserDefaults.standard.bool(forKey: "openStats") { showsStats = true }
+            await runPromoScript()
             let seconds = UserDefaults.standard.double(forKey: "autoRecord")
             if seconds > 0 {
                 startRecording()
@@ -465,6 +466,33 @@ struct AnalysisWorkspace: View {
         try? context.save()
         show(type.name + " · " + FrameMath.timecode(controller.currentTime))
     }
+
+    #if DEBUG
+    /// Simulator promo recordings: seek, draw, spotlight, play (see `DebugSeed`).
+    private func runPromoScript() async {
+        let defaults = UserDefaults.standard
+        let seek = defaults.double(forKey: "seekTo")
+        if seek > 0 {
+            controller.seek(to: seek)
+            try? await Task.sleep(for: .milliseconds(1200))
+        }
+        if defaults.bool(forKey: "demoDraw") {
+            await DebugSeed.drawDemo(store: store, tools: tools)
+        }
+        if let spot = defaults.string(forKey: "demoSpotlight") {
+            let parts = spot.split(separator: ",").compactMap { Double($0) }
+            if parts.count == 2 {
+                tools.tool = .spotlight
+                try? await Task.sleep(for: .milliseconds(600))
+                startSpotlight(at: CGPoint(x: parts[0], y: parts[1]))
+                while tracking != nil { try? await Task.sleep(for: .milliseconds(100)) }
+                try? await Task.sleep(for: .milliseconds(800))
+                controller.play()
+            }
+        }
+        if defaults.bool(forKey: "autoPlay") { controller.play() }
+    }
+    #endif
 
     // MARK: Spotlight
 

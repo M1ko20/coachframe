@@ -19,3 +19,6 @@ TestMedia/*.mp4
 
 # App Store screenshots are generated (scripts/screenshots.sh)
 AppStore/screenshots/
+
+# Promo video and framed screenshots (scripts/promo, scripts/frame_screenshots.py)
+AppStore/media/

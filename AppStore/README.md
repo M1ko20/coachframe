@@ -156,18 +156,25 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > a video and choose “Share to team”. Inviting needs a second Apple ID; all data stays in iCloud and the developer
 > has no server.
 
-## 5. Screenshoty
+## 5. Screenshoty, náhled a promo video
 
-App Store vyžaduje iPad 13" (2064×2752) a protože appka běží i na iPhonu, také iPhone 6,9" (1320×2868).
-Vygeneruješ je ze **skutečného** záznamu zápasu (testovací barevné pruhy by recenzent mohl odmítnout
-jako „nepředstavují appku v používání“):
+Hotové soubory jsou v `AppStore/media/` (negitují se):
 
-```sh
-scripts/screenshots.sh ~/Movies/zapas.mp4     # → AppStore/screenshots/{ipad,iphone}/{cs,en}/
-```
+- `screenshots/ipad/{cs,en}/01…06.png`: iPad 13" (2752×2064, na šířku), nadpis a obrazovka appky.
+- `screenshots/iphone/{cs,en}/01…05.png`: iPhone 6,9" (1320×2868).
+- `app-preview-ipad-13.mp4`: náhled do App Storu pro iPad (1600×1200, 25 s, jen záznam appky).
+  App Store Connect › verze › App Previews and Screenshots › iPad 13".
+- `coachframe-promo-cs.mp4`, `coachframe-promo-en.mp4`: promo na sdílení (1920×1080, 42 s, bez hudby).
 
-Na iPadu vzniknou čtyři (knihovna, rozbor s kresbami, živý režim, tabule), na iPhonu navíc režim kamery.
-Do gitu se necommitují. V App Store Connect nahraj češtinu i angličtinu zvlášť.
+Jak je vyrobit znovu (třeba s vlastním záznamem zápasu): `scripts/promo/README.md`.
+
+**Záběry:** video „Florbal T.J.Sklo Bohemia Světlá n Sázavou 01“, autor Jiří Zelenka,
+Wikimedia Commons, licence **CC BY-SA 4.0**. Licence dovoluje i komerční použití, ale:
+- je potřeba uvést autora a licenci (promo to má v závěru; u App Storu dej do popisu
+  řádek „Ukázkové záběry: Jiří Zelenka, CC BY-SA 4.0“);
+- upravené dílo (promo, screenshoty s kresbami) se šíří pod stejnou licencí CC BY-SA;
+- na záběrech jsou skuteční hráči a kluby. Licence autora nepokrývá jejich souhlas s propagací.
+  Pro jistotu je lepší nahradit je vlastním záznamem se souhlasem týmu.
 
 ## 6. Build a odeslání
 

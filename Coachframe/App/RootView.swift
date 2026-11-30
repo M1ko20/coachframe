@@ -93,6 +93,7 @@ struct RootView: View {
             await teams.refresh()
         }
         #if DEBUG
+        .onAppear { DebugSeed.applyOrientation() }
         .task { await DebugSeed.run(context: context, open: { open = $0 }, openBoard: { openBoard = $0 },
                                      openCameraMode: { showsCameraMode = true }, startLive: { live = $0 },
                                      select: { selection = $0 }, present: { debugPresentation = $0 }) }

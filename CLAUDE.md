@@ -277,6 +277,8 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-playBoard YES` (s `-openBoard`): přehraje kroky tabule; `-boardLayout half`: polovina hřiště
 - `-demoPlaylist YES`: playlist ze dvou klipů; `-present YES` ho rovnou promítá
 - `-openClip YES`: otevře klip nejnovějšího zápasu (případně ho vytvoří), `-startTrim YES` rovnou spustí ořez
+- Promo a screenshoty: `-landscape YES` (otočí appku na šířku), `-seekTo <s>`, `-demoDraw YES`
+  (kreslí tah po tahu), `-demoSpotlight x,y`, `-autoPlay YES`. Postup je v `scripts/promo/README.md`.
 - `-AppleLanguages "(cs)"`: české UI
 
 Testovací video: `ffmpeg -f lavfi -i testsrc=size=1920x1080:rate=30:duration=40 -f lavfi -i sine=duration=40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest TestMedia/sample-match.mp4`

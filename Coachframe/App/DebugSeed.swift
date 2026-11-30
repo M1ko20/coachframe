@@ -12,6 +12,8 @@ import SwiftUI
 /// - `-cameraMode YES` opens Use as camera (with `-seedVideo` as the camera); `-autoAccept YES` accepts iPads
 /// - `-livePeer YES` records from the first device found in camera mode
 /// - `-openBoard YES` opens a tactics board with sample drawings
+/// - Promo: `-landscape YES`, `-seekTo <s>`, `-demoDraw YES` (draws stroke by stroke),
+///   `-demoSpotlight x,y` (tracks the player there), `-autoPlay YES`
 /// - `-openClip YES` opens a clip of the newest match (makes one if needed); `-startTrim YES` starts trimming it
 enum DebugSeed {
     static func run(context: ModelContext, open: (OpenItem) -> Void, openBoard: (Board) -> Void,
@@ -27,7 +29,7 @@ enum DebugSeed {
             browser.start()
             for _ in 0..<60 where browser.cameras.isEmpty { try? await Task.sleep(for: .milliseconds(500)) }
             if let peer = browser.cameras.first {
-                startLive(LiveSession(source: PeerVideoSource(browser: browser, peer: peer), title: "Debug peer", context: context))
+                startLive(LiveSession(source: PeerVideoSource(browser: browser, peer: peer), title: String(localized: "League match"), context: context))
             }
             return
         }
@@ -55,7 +57,7 @@ enum DebugSeed {
                     guard let relative = try? MediaStore.importVideo(from: source) else { break }
                     let stored = MediaStore.url(for: relative)
                     let duration = await MediaStore.duration(of: stored)
-                    let match = Match(title: i == 0 ? "Sample match" : "Sample match \(i + 1)", videoPath: relative,
+                    let match = Match(title: demoMatchTitle(i), videoPath: relative,
                                       duration: duration, source: .imported,
                                       date: .now.addingTimeInterval(-Double(i) * 86_400))
                     match.thumbnailPath = await MediaStore.makeThumbnail(for: stored, at: Double(i % 30) + 1)
@@ -87,10 +89,9 @@ enum DebugSeed {
             var descriptor = FetchDescriptor<Match>(sortBy: [SortDescriptor(\.date, order: .reverse)])
             descriptor.fetchLimit = 1
             if let match = try? context.fetch(descriptor).first {
-                let clips = [Clip(title: "Breakout", match: match, videoPath: nil, start: 2, end: 6),
-                             Clip(title: "Pressing", match: match, videoPath: nil, start: 20, end: 24)]
+                let clips = [Clip(title: String(localized: "Pass into space"), match: match, videoPath: nil, start: 7, end: 11),
+                             Clip(title: String(localized: "Breakout"), match: match, videoPath: nil, start: 12, end: 17)]
                 clips.forEach(context.insert)
-                clips[0].annotationsData = AnnotationCoding.encode(demoAnnotations)
                 let playlist = Playlist(title: "Meeting before the final")
                 playlist.add(clips)
                 context.insert(playlist)
@@ -122,18 +123,63 @@ enum DebugSeed {
         }
     }
 
-    private static var demoAnnotations: [Annotation] {
+    /// Drawings that fit the promo footage (floorball, 9 s in): the ball carrier,
+    /// the pass into space and the run onto it.
+    static var demoAnnotations: [Annotation] {
         func style(_ color: AnnotationColor, _ width: Double = 6, _ dash: StrokeDash = .solid) -> AnnotationStyle {
             AnnotationStyle(color: color, width: width, dash: dash)
         }
         return [
-            Annotation(shape: .circle(center: CGPoint(x: 0.32, y: 0.58), radius: 70), style: style(.yellow), anchorTime: 0),
-            Annotation(shape: .arrow(CGPoint(x: 0.36, y: 0.52), CGPoint(x: 0.62, y: 0.30)), style: style(.red, 10), anchorTime: 0),
-            Annotation(shape: .line(CGPoint(x: 0.36, y: 0.64), CGPoint(x: 0.70, y: 0.72)), style: style(.white, 6, .dashed),
+            Annotation(shape: .circle(center: CGPoint(x: 0.545, y: 0.55), radius: 80), style: style(.yellow), anchorTime: 0),
+            Annotation(shape: .arrow(CGPoint(x: 0.52, y: 0.62), CGPoint(x: 0.41, y: 0.78)), style: style(.red, 10), anchorTime: 0),
+            Annotation(shape: .arrow(CGPoint(x: 0.31, y: 0.60), CGPoint(x: 0.37, y: 0.77)), style: style(.white, 6, .dashed),
                        anchorTime: 0),
-            Annotation(shape: .text(origin: CGPoint(x: 0.56, y: 0.16), string: String(localized: "Pass into space"), fontSize: 60),
+            Annotation(shape: .text(origin: CGPoint(x: 0.42, y: 0.80), string: String(localized: "Pass into space"), fontSize: 56),
                        style: style(.white), anchorTime: 0),
         ]
+    }
+
+    /// Draws `demoAnnotations` stroke by stroke, as a coach would (promo recording).
+    static func drawDemo(store: AnnotationStore, tools: ToolState) async {
+        for annotation in demoAnnotations {
+            tools.tool = annotation.tool
+            try? await Task.sleep(for: .milliseconds(350))
+            let steps = 14
+            var shown = annotation
+            for step in 1...steps {
+                let t = CGFloat(step) / CGFloat(steps)
+                switch annotation.shape {
+                case .arrow(let a, let b):
+                    shown.shape = .arrow(a, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+                case .circle(let center, let radius):
+                    shown.shape = .circle(center: center, radius: radius * Double(t))
+                default:
+                    if step < steps { continue }
+                }
+                if step == 1 || (step == steps && store.annotations.last?.id != annotation.id) {
+                    store.add(shown)
+                } else {
+                    store.replace(shown)
+                }
+                try? await Task.sleep(for: .milliseconds(28))
+            }
+            try? await Task.sleep(for: .milliseconds(450))
+        }
+        tools.tool = .pen
+    }
+
+    /// Turns the app to landscape (simulator recordings; the Simulator itself cannot be turned from a script).
+    static func applyOrientation() {
+        guard UserDefaults.standard.bool(forKey: "landscape"),
+              let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+    }
+
+    /// Match names for the library in screenshots and the promo.
+    static func demoMatchTitle(_ index: Int) -> String {
+        let titles: [LocalizedStringResource] = ["Final", "Semifinal 2", "League round 14", "League round 13",
+                                                  "Cup, 3rd round", "League round 12", "Friendly match", "League round 11"]
+        return String(localized: titles[index % titles.count])
     }
 
     private static func source(_ path: String) -> URL { URL(filePath: path) }
