@@ -360,7 +360,10 @@ extension TeamStore {
 
     /// A local-only team with nested folders, a video, a board and a playlist.
     func debugDemoTeam(context: ModelContext) -> Team? {
-        let team = Team(ref: TeamRef(zoneName: "team-demo", ownerName: Self.demoOwner, isOwner: true), name: "A-tým")
+        // Names in the language of the screenshot being taken.
+        let cs = Locale.preferredLanguages.first?.hasPrefix("cs") ?? false
+        func t(_ czech: String, _ english: String) -> String { cs ? czech : english }
+        let team = Team(ref: TeamRef(zoneName: "team-demo", ownerName: Self.demoOwner, isOwner: true), name: t("A-tým", "First team"))
         debugInstall(team)
         let teamID = team.id
         let existing = (try? context.fetch(FetchDescriptor<SharedFolder>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
@@ -373,15 +376,15 @@ extension TeamStore {
             context.insert(made)
             return made
         }
-        let matches = folder("Zápasy", in: nil)
-        let final = folder("Finále vs. Tatran", in: matches.recordName)
-        _ = folder("Přesilovky", in: nil)
-        _ = folder("Tréninky", in: nil)
+        let matches = folder(t("Zápasy", "Matches"), in: nil)
+        let final = folder(t("Finále vs. Tatran", "Final vs. Tigers"), in: matches.recordName)
+        _ = folder(t("Přesilovky", "Power plays"), in: nil)
+        _ = folder(t("Tréninky", "Practice"), in: nil)
         FolderFavorites.shared.toggle(final)
 
         let match = (try? context.fetch(FetchDescriptor<Match>()))?.first
         var names: [String] = []
-        for (title, kind) in [("Finále – celý zápas", SharedVideoKind.match), ("Gól na 2:1", .clip), ("Chyba v obraně", .clip)] {
+        for (title, kind) in [(t("Finále – celý zápas", "Final – full match"), SharedVideoKind.match), (t("Gól na 2:1", "Goal for 2:1"), .clip), (t("Chyba v obraně", "Defensive mistake"), .clip)] {
             let video = SharedVideo(teamID: teamID, recordName: UUID().uuidString)
             video.title = title
             video.kindRaw = kind.rawValue
@@ -389,17 +392,18 @@ extension TeamStore {
             video.thumbnailPath = match?.thumbnailPath
             video.sharedBy = "Petr Novák"
             video.localPath = match?.videoPath
-            video.markersData = TeamMarker.encode([TeamMarker(time: 5, kind: MarkerKind.goalFor.rawValue, name: "Gól")])
+            video.markersData = TeamMarker.encode([TeamMarker(time: 5, kind: MarkerKind.goalFor.rawValue, name: t("Gól", "Goal"))])
             context.insert(video)
             names.append(video.recordName)
         }
-        let board = Board(title: "Přesilovka 5 na 4")
+        let board = Board(title: t("Přesilovka 5 na 4", "Power play 5 on 4"))
+        board.steps = DebugSeed.demoBoardSteps
         board.teamID = teamID
         board.teamRecordName = UUID().uuidString
         board.teamSyncedAt = board.updatedAt
         context.insert(board)
         let playlist = SharedPlaylist(teamID: teamID, recordName: UUID().uuidString)
-        playlist.title = "Porada před finále"
+        playlist.title = t("Porada před finále", "Meeting before the final")
         playlist.items = Array(names.dropFirst())
         context.insert(playlist)
         try? context.save()

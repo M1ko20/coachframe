@@ -14,7 +14,7 @@ import SwiftUI
 /// - `-livePeer YES` records from the first device found in camera mode
 /// - `-openBoard YES` opens a tactics board with sample drawings
 /// - Promo: `-landscape YES`, `-seekTo <s>`, `-demoDraw YES` (draws stroke by stroke),
-///   `-demoSpotlight x,y` (tracks the player there), `-autoPlay YES`
+///   `-demoSpotlight x,y` (tracks the player there), `-autoPlay YES`, `-holdSpotlight YES` (stays on the frame)
 /// - `-cloudSchemaSeed YES` (device) writes every CloudKit record type and field into the Development schema
 /// - `-demoTeam YES` shows a local demo team with folders, a video, a board and a playlist (no iCloud)
 /// - `-openClip YES` opens a clip of the newest match (makes one if needed); `-startTrim YES` starts trimming it
@@ -52,7 +52,8 @@ enum DebugSeed {
         }
         if defaults("openBoard") {
             let board = (try? context.fetch(FetchDescriptor<Board>()))?.first(where: { $0.teamID == nil }) ?? {
-                let board = Board(title: "Power play 5 on 4")
+                let cs = Locale.preferredLanguages.first?.hasPrefix("cs") ?? false
+                let board = Board(title: cs ? "Přesilovka 5 na 4" : "Power play 5 on 4")
                 board.steps = demoBoardSteps
                 context.insert(board)
                 try? context.save()
@@ -217,7 +218,7 @@ enum DebugSeed {
     private static func defaults(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: key) }
 
     /// Two steps of a power play: the players move from the first to the second.
-    private static var demoBoardSteps: [[Annotation]] {
+    static var demoBoardSteps: [[Annotation]] {
         func token(_ id: UUID, _ x: CGFloat, _ y: CGFloat, _ label: String, _ color: AnnotationColor) -> Annotation {
             Annotation(id: id, shape: .player(center: CGPoint(x: x, y: y), label: label, radius: 26),
                        style: AnnotationStyle(color: color, width: 6, dash: .solid), anchorTime: 0)
@@ -227,6 +228,11 @@ enum DebugSeed {
         func ball(_ x: CGFloat, _ y: CGFloat) -> Annotation {
             Annotation(id: ballID, shape: .ball(center: CGPoint(x: x, y: y), radius: 13),
                        style: Tool.defaultStyle(for: .ball), anchorTime: 0)
+        }
+        func arrow(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat,
+                   _ color: AnnotationColor, _ dash: StrokeDash) -> Annotation {
+            Annotation(shape: .arrow(CGPoint(x: x1, y: y1), CGPoint(x: x2, y: y2)),
+                       style: AnnotationStyle(color: color, width: 6, dash: dash), anchorTime: 0)
         }
         let first = [
             token(ids[0], 0.60, 0.25, "1", .blue), token(ids[1], 0.60, 0.75, "2", .blue), token(ids[2], 0.74, 0.20, "3", .blue),
@@ -238,11 +244,11 @@ enum DebugSeed {
             token(ids[0], 0.62, 0.35, "1", .blue), token(ids[1], 0.66, 0.78, "2", .blue), token(ids[2], 0.82, 0.18, "3", .blue),
             token(ids[3], 0.84, 0.72, "4", .blue), token(ids[4], 0.78, 0.50, "5", .blue),
             token(ids[5], 0.86, 0.30, "1", .red), token(ids[6], 0.87, 0.60, "2", .red), token(ids[7], 0.74, 0.40, "3", .red),
-            token(ids[8], 0.80, 0.62, "4", .red), ball(0.82, 0.70),
-            Annotation(shape: .arrow(CGPoint(x: 0.66, y: 0.74), CGPoint(x: 0.82, y: 0.70)),
-                       style: AnnotationStyle(color: .white, width: 6, dash: .dashed), anchorTime: 0),
-            Annotation(shape: .arrow(CGPoint(x: 0.84, y: 0.70), CGPoint(x: 0.91, y: 0.52)),
-                       style: AnnotationStyle(color: .red, width: 6, dash: .solid), anchorTime: 0),
+            token(ids[8], 0.80, 0.62, "4", .red), ball(0.825, 0.66),
+            // 2 passes to 5, 5 to 4, 4 shoots.
+            arrow(0.675, 0.745, 0.77, 0.535, .white, .dashed),
+            arrow(0.79, 0.54, 0.835, 0.68, .white, .dashed),
+            arrow(0.855, 0.685, 0.93, 0.515, .red, .solid),
         ]
         return [first, second]
     }

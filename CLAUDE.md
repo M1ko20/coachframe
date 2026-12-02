@@ -282,7 +282,7 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-demoDrawings YES` (s `-openFirst`): ukázkové kresby
 - `-autoRecord <s>` (s `-openFirst`): nahraje rozbor dlouhý N s a otevře sdílení
 - `-cameraMode YES` (+ `-seedVideo`, `-autoAccept YES`): zařízení jako kamera; `-livePeer YES`: iPad nahrává z první nalezené
-- `-openBoard YES`: otevře taktickou tabuli s ukázkovou kresbou
+- `-openBoard YES`: otevře taktickou tabuli s ukázkovou kresbou; `-boardStep <n>` ji otevře na kroku n
 - `-demoMarkers YES` (s `-openFirst`): ukázkové značky; `-openStats YES` otevře statistiky
 - `-playBoard YES` (s `-openBoard`): přehraje kroky tabule; `-boardLayout half`: polovina hřiště
 - `-demoPlaylist YES`: playlist ze dvou klipů; `-present YES` ho rovnou promítá
@@ -290,7 +290,7 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-showClips YES`: otevře sekci Klipy (složky podle zápasů), `-openClipFolder YES` rovnou nejnovější složku
 - `-openClip YES`: otevře klip nejnovějšího zápasu (případně ho vytvoří), `-startTrim YES` rovnou spustí ořez
 - Promo a screenshoty: `-landscape YES` (otočí appku na šířku), `-seekTo <s>`, `-demoDraw YES`
-  (kreslí tah po tahu), `-demoSpotlight x,y`, `-autoPlay YES`. Postup je v `scripts/promo/README.md`.
+  (kreslí tah po tahu), `-demoSpotlight x,y` (s `-holdSpotlight YES` zůstane stát na snímku), `-autoPlay YES`. Postup je v `scripts/promo/README.md`.
 - `-rtspURL <url>`: živý režim z IP kamery (RTSP)
 - `-AppleLanguages "(cs)"`: české UI
 

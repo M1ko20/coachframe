@@ -20,7 +20,8 @@ CAPTIONS = {
         "3-spotlight": ("REFLEKTOR", "Světlo, které drží hráče"),
         "4-board": ("TAKTICKÁ TABULE", "Rozestavení, které se hýbe"),
         "5-stats": ("STATISTIKY", "Zápas v číslech ze značek"),
-        "6-library": ("KNIHOVNA", "Zápasy a klipy po ruce"),
+        "6-team": ("TÝM", "Videa pro celý realizační tým přes iCloud"),
+        "7-library": ("KNIHOVNA", "Zápasy a klipy po ruce"),
         "5-camera": ("KAMERA", "iPhone na tribuně jako kamera pro iPad"),
         "4-live": ("ŽIVĚ", "Klip posledních 30 sekund"),
         "2-analysis": ("ROZBOR", "Kreslení i na telefonu"),
@@ -33,7 +34,8 @@ CAPTIONS = {
         "3-spotlight": ("SPOTLIGHT", "A light that stays on the player"),
         "4-board": ("TACTICS BOARD", "Plays that move"),
         "5-stats": ("STATISTICS", "The match in numbers"),
-        "6-library": ("LIBRARY", "Every match and clip at hand"),
+        "6-team": ("TEAM", "Share videos with your staff through iCloud"),
+        "7-library": ("LIBRARY", "Every match and clip at hand"),
         "5-camera": ("CAMERA", "An iPhone in the stands as the iPad's camera"),
         "4-live": ("LIVE", "Clip the last 30 seconds"),
         "2-analysis": ("ANALYSIS", "Draw on your phone too"),
@@ -44,7 +46,7 @@ CAPTIONS = {
 
 # Order on the App Store: the first two matter most.
 ORDER = {
-    "ipad": ["1-analysis", "2-live", "3-spotlight", "4-board", "5-stats", "6-library"],
+    "ipad": ["1-analysis", "2-live", "3-spotlight", "6-team", "4-board", "5-stats"],
     "iphone": ["5-camera", "4-live", "2-analysis", "3-board", "1-home"],
 }
 

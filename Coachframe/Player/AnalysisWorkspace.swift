@@ -510,7 +510,8 @@ struct AnalysisWorkspace: View {
                 startSpotlight(at: CGPoint(x: parts[0], y: parts[1]))
                 while tracking != nil { try? await Task.sleep(for: .milliseconds(100)) }
                 try? await Task.sleep(for: .milliseconds(800))
-                controller.play()
+                // `-holdSpotlight YES` stays on the frame (screenshots); otherwise it plays.
+                if !defaults.bool(forKey: "holdSpotlight") { controller.play() }
             }
         }
         if defaults.bool(forKey: "autoPlay") { controller.play() }

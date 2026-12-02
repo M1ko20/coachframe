@@ -86,6 +86,9 @@ struct BoardEditor: View {
         }
         #if DEBUG
         .task {
+            // `-boardStep <n>`: opens step n (1-based), e.g. the one with the passes drawn.
+            let step = UserDefaults.standard.integer(forKey: "boardStep")
+            if step > 1 { selectStep(step - 1) }
             if UserDefaults.standard.bool(forKey: "playBoard") {
                 try? await Task.sleep(for: .seconds(1))
                 togglePlayback()

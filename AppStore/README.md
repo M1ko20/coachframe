@@ -110,6 +110,8 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > • Bez registrace a bez našeho serveru: vše běží přes váš iCloud
 >
 > Vaše videa patří vám. Zůstávají ve vašem iPadu a v iCloudu vašeho týmu.
+>
+> Ukázkové záběry: Jiří Zelenka, CC BY-SA 4.0
 
 **Klíčová slova** (max. 100 znaků):
 `trenér,video,rozbor,florbal,hokej,fotbal,klip,taktika,kreslení,zápas,analýza,sport,tým,střídačka`
@@ -147,6 +149,8 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 > • No sign-up and no server of ours: it all runs on your iCloud
 >
 > Your videos are yours. They stay on your iPad and in your team's iCloud.
+>
+> Sample footage: Jiří Zelenka, CC BY-SA 4.0
 
 **Keywords:**
 `coach,video,analysis,floorball,hockey,soccer,clip,tactics,telestrator,match,sports,team,bench,replay`
@@ -171,6 +175,11 @@ Hotové soubory jsou v `AppStore/media/` (negitují se):
   Stejná jako v appce; App Store Connect si ji bere z buildu, soubor je pro web, prezentace a ruční nahrání.
   Znovu: `python3 scripts/make_icon.py AppStore/media/app-icon-1024.png`.
 - `screenshots/ipad/{cs,en}/01…06.png`: iPad 13" (2752×2064, na šířku), nadpis a obrazovka appky.
+  Pořadí: rozbor, živě, reflektor, tým, tabule, statistiky. Fotí se `scripts/promo/shoot.sh … 90` (s otočením)
+  a rámují `scripts/frame_screenshots.py`. Simulátor musí být ručně otočený na šířku (⌘→), appka se sama
+  otočit nedá. Scény: `-openFirst YES -seekTo 9 -demoDrawings YES`; `-startLive YES -autoMarkers 20` (čekat 32 s);
+  `-openFirst YES -seekTo 5 -demoSpotlight 0.67,0.72 -holdSpotlight YES`; `-demoTeam YES` (bez čisté instalace);
+  `-openBoard YES -boardStep 2`; `-openFirst YES -demoMarkers YES -openStats YES`.
 - `screenshots/iphone/{cs,en}/01…05.png`: iPhone 6,9" (1320×2868).
 - `screenshots/iphone-6.3/{cs,en}/`: totéž zmenšené na 1206×2622. App Store Connect teď u iPhonu chce
   „medium display“ (6,1"/6,3") a 6,9" rozměry odmítá.
@@ -178,6 +187,12 @@ Hotové soubory jsou v `AppStore/media/` (negitují se):
   `app-preview-ipad-13-upload.mp4` je totéž pod 10 MB pro nahrání přes prohlížeč.
   App Store Connect › verze › App Previews and Screenshots › iPad 13" (u cs i en).
 - `coachframe-promo-cs.mp4`, `coachframe-promo-en.mp4`: promo na sdílení (1920×1080, 52 s, s hudbou): příběh jednoho trenérského dne od kamery na tribuně po rozbor v mobilech hráčů.
+- `creative/header.png` (21:9, 3840×1646) a `creative/search.png` (3:2, 3240×2160): creative assets pro header
+  produktové stránky a výsledky hledání. Ostrý záběr přes celou plochu a kresby jako v appce (reflektor, přihrávka,
+  šipka) v bezpečné zóně, kterou Apple ukáže i na iPhonu. Bez textu, takže platí pro všechny jazyky. Nahrávají se
+  v Asset Library › + › Upload Creative Assets, pak „Add for Review“ a ve verzi › Header and Search Results přiřadit
+  (u verze, která zrovna nečeká na schválení). Znovu:
+  `python3 scripts/make_creative.py <záběry ze zápasu.mp4> AppStore/media/creative` (body kreseb jsou pro záběr v 9. s).
 - `coachframe-music.wav`: hudba z prom (vlastní syntéza, `scripts/promo/music.py`, bez licence).
 
 Jak je vyrobit znovu (třeba s vlastním záznamem zápasu): `scripts/promo/README.md`.
