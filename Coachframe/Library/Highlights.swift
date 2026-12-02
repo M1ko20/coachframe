@@ -129,7 +129,8 @@ struct HighlightsSheet: View {
 
 /// Adds a marker at the playhead; for the analysis top bar.
 struct MarkerMenu: View {
-    let onAdd: (MarkerType) -> Void
+    /// The type, and the length of the clip to make with it (nil: only the marker).
+    let onAdd: (MarkerType, ClipLength?) -> Void
     var onHighlights: (() -> Void)?
     var onStats: (() -> Void)?
     let onEdit: () -> Void
@@ -148,15 +149,25 @@ struct MarkerMenu: View {
 
 /// The marker menu's items; also part of the "More" menu on narrow screens.
 struct MarkerMenuItems: View {
-    let onAdd: (MarkerType) -> Void
+    let onAdd: (MarkerType, ClipLength?) -> Void
     var onHighlights: (() -> Void)?
     var onStats: (() -> Void)?
     let onEdit: () -> Void
 
     var body: some View {
         Section("Add marker") {
+            // Each type asks for the clip's length, so a marker added after the game is a clip at once.
             ForEach(MarkerCatalog.shared.visible) { type in
-                Button { onAdd(type) } label: { Label(type.name, systemImage: type.symbol) }
+                Menu {
+                    Section("Clip length") {
+                        ForEach(ClipLength.allCases, id: \.self) { length in
+                            Button("\(length.rawValue) s") { onAdd(type, length) }
+                        }
+                    }
+                    Button { onAdd(type, nil) } label: { Label("Marker only", systemImage: "flag") }
+                } label: {
+                    Label(type.name, systemImage: type.symbol)
+                }
             }
         }
         Section {

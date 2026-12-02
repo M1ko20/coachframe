@@ -65,6 +65,43 @@ writes `out/coachframe-promo-<lang>.mp4` (1920×1080, 52 s) and `out/app-preview
   cut: build-up, drop when the story starts, breakdown at the closing line. `MUSIC=own.wav` uses
   your own track instead (it should be 120 BPM with the drop at 8 s).
 
+## Short reel (`reel.py`)
+
+A punchier 39 s cut (`out/coachframe-reel-<lang>.mp4`): hook over the bench footage, live
+picture with the real bench panel (taps on Goal and Chance, then the last 30 s), the clip
+opening, drawing, spotlight, the clip folder, recording with voice, the share sheet, the team,
+a quick stats/board/meeting montage and the end card. Full-bleed crops of upright iPad
+recordings (2064×2752); crop boxes and tap points are at the top of the timeline section.
+
+```sh
+scripts/promo/scene.sh $IPAD live 42 yes 1 cs -startLive YES -autoMarkers 20 -autoClipAfter 10
+scripts/promo/scene.sh $IPAD clips 6 no 1 cs -showClips YES -openClipFolder YES   # right after live
+scripts/promo/scene.sh $IPAD draw 17 yes 1 cs -openFirst YES -seekTo 9 -demoDraw YES
+scripts/promo/scene.sh $IPAD spotlight 20 yes 1 cs -openFirst YES -seekTo 9 -demoSpotlight 0.306,0.51
+scripts/promo/scene.sh $IPAD record 30 yes 1 cs -openFirst YES -seekTo 9 -demoDraw YES -autoRecord 9
+scripts/promo/scene.sh $IPAD stats 10 yes 1 cs -openFirst YES -demoMarkers YES -openStats YES
+scripts/promo/scene.sh $IPAD board 11 no 1 cs -openBoard YES -playBoard YES
+scripts/promo/scene.sh $IPAD present 16 yes 1 cs -demoPlaylist YES -present YES
+scripts/promo/scene.sh $IPAD team 8 yes 1 cs -demoTeam YES
+BENCH=… python3 scripts/promo/reel.py cs
+```
+
+The times in `reel.py` (marker taps at 22.9 / 24.9 s, the clip opening at 36.6 s in `live.mov`)
+match these runs; check them after recording again.
+
+## Instagram Reels (`reels.py`)
+
+Three vertical reels (1080×1920, 9–14 s) from the same recordings: `a` the last 30 s on the
+bench, `b` drawing and spotlight (POV, ends with a "send it to…" line), `c` after the game
+(markers → clips → voice → players and staff). The hook is readable on the first frame, text stays
+in Meta's safe zone, the end is short so they loop. Covers keep the title in the middle 3:4.
+
+```sh
+BENCH=… python3 scripts/promo/reels.py cs          # or: reels.py cs a c
+```
+
+Writes `out/reels/<name>-<lang>.mp4` and `<name>-<lang>-cover.png`.
+
 ## Screenshots
 
 ```sh

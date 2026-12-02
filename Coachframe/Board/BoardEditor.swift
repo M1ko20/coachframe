@@ -341,7 +341,8 @@ struct BoardEditor: View {
         let space = VideoSpace(size: layout.board)
         switch touch.phase {
         case .began:
-            guard touch.isPencil || fingerDraws else { return }
+            // Players and the ball move with a finger too, even when only the Pencil draws.
+            guard touch.isPencil || fingerDraws || interaction.token(at: point, space: space) != nil else { return }
             interaction.begin(at: point, space: space)
         case .moved:
             interaction.update(to: point, space: space)

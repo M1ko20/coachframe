@@ -213,6 +213,7 @@ struct ClipGrid: View {
     @State private var search = ""
     @State private var renaming: Match?
     @State private var newTitle = ""
+    @State private var opensFirstFolder = false
 
     private var folders: [ClipFolder] {
         var byMatch: [PersistentIdentifier: [Clip]] = [:]
@@ -272,6 +273,17 @@ struct ClipGrid: View {
         .background(Theme.Palette.stage)
         .navigationTitle("Clips")
         .searchable(text: $search, prompt: Text("Search"))
+        .navigationDestination(isPresented: $opensFirstFolder) {
+            if let folder = folders.first { ClipFolderView(folder: folder, open: $open) }
+        }
+        #if DEBUG
+        // `-openClipFolder YES` (with `-showClips`): opens the newest folder (promo).
+        .task {
+            guard UserDefaults.standard.bool(forKey: "openClipFolder") else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            opensFirstFolder = true
+        }
+        #endif
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newTitle)
             Button("Cancel", role: .cancel) { renaming = nil }

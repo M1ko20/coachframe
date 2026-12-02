@@ -238,20 +238,21 @@ struct LiveView: View {
         .task {
             await session.start()
             #if DEBUG
-            // `-autoClipAfter <seconds>`: make and open a clip automatically (simulator checks).
-            let delay = UserDefaults.standard.double(forKey: "autoClipAfter")
-            if delay > 0 {
-                try? await Task.sleep(for: .seconds(delay))
-                session.addMarker(.builtIn(.chance))
-                if let clip = await session.makeClip() { openClip = clip }
-            }
             // `-autoMarkers <seconds>`: two markers a moment apart, left on the bench list.
+            // Runs before `-autoClipAfter`, whose delay then counts from the second marker.
             let markersDelay = UserDefaults.standard.double(forKey: "autoMarkers")
             if markersDelay > 0 {
                 try? await Task.sleep(for: .seconds(markersDelay))
                 session.addMarker(.builtIn(.goalFor))
                 try? await Task.sleep(for: .seconds(2))
                 session.addMarker(.builtIn(.chance))
+            }
+            // `-autoClipAfter <seconds>`: make and open a clip automatically (simulator checks).
+            let delay = UserDefaults.standard.double(forKey: "autoClipAfter")
+            if delay > 0 {
+                try? await Task.sleep(for: .seconds(delay))
+                session.addMarker(.builtIn(.chance))
+                if let clip = await session.makeClip() { openClip = clip }
             }
             #endif
         }

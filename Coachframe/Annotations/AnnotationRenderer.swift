@@ -55,6 +55,8 @@ nonisolated enum AnnotationRenderer {
         case .player(let center, let label, let radius):
             drawToken(label, at: space.toView(center), radius: CGFloat(radius) * space.unit, color: style.color,
                       rotation: space.labelRotation, in: ctx)
+        case .ball(let center, let radius):
+            drawBall(at: space.toView(center), radius: CGFloat(radius) * space.unit, color: style.color, in: ctx)
         case .spotlight(let keys):
             // Drawn as frozen at the playhead (`frozen(at:)`): one position.
             guard keys.count == 1, let key = keys.first else { return }
@@ -89,6 +91,26 @@ nonisolated enum AnnotationRenderer {
         ctx.textPosition = CGPoint(x: -bounds.midX, y: bounds.midY)
         CTLineDraw(line, ctx)
         ctx.restoreGState()
+    }
+
+    /// A floorball: a disc with a thin outline and the holes.
+    private static func drawBall(at c: CGPoint, radius r: CGFloat, color: AnnotationColor, in ctx: CGContext) {
+        ctx.setLineDash(phase: 0, lengths: [])
+        let disc = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+        ctx.fillEllipse(in: disc)
+        ctx.setShadow(offset: .zero, blur: 0, color: nil)
+        let ink = color.prefersDarkInk ? CGColor(gray: 0, alpha: 0.7) : CGColor(gray: 1, alpha: 0.85)
+        ctx.setStrokeColor(ink)
+        ctx.setLineWidth(max(1, r * 0.1))
+        ctx.strokeEllipse(in: disc.insetBy(dx: r * 0.05, dy: r * 0.05))
+        ctx.setFillColor(ink)
+        let hole = r * 0.17
+        var centers = [c]
+        for i in 0..<6 {
+            let angle = CGFloat(i) * .pi / 3 + .pi / 6
+            centers.append(CGPoint(x: c.x + cos(angle) * r * 0.55, y: c.y + sin(angle) * r * 0.55))
+        }
+        for p in centers { ctx.fillEllipse(in: CGRect(x: p.x - hole, y: p.y - hole, width: hole * 2, height: hole * 2)) }
     }
 
     private static func drawSpotlight(at c: CGPoint, radius r: CGFloat, width: CGFloat, color: AnnotationColor,

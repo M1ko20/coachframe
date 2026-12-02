@@ -94,6 +94,8 @@ struct ToolRail: View {
                 selected.shape = .text(origin: origin, string: string, fontSize: textSize(forWidth: style.width))
             } else if case .player(let center, let label, _) = selected.shape {
                 selected.shape = .player(center: center, label: label, radius: tokenRadius(forWidth: style.width))
+            } else if case .ball(let center, _) = selected.shape {
+                selected.shape = .ball(center: center, radius: ballRadius(forWidth: style.width))
             }
             store.replace(selected)
         } else {
@@ -217,6 +219,7 @@ extension Tool {
         case .rect: "Rectangle"
         case .text: "Text"
         case .player: "Player"
+        case .ball: "Ball"
         case .spotlight: "Spotlight"
         case .eraser: "Eraser"
         }
@@ -232,6 +235,7 @@ extension Tool {
         case .rect: "r"
         case .text: "t"
         case .player: "h"
+        case .ball: "b"
         case .spotlight: "o"
         case .eraser: "e"
         }
@@ -264,6 +268,7 @@ extension Annotation {
         case .circle: .circle
         case .text: .text
         case .player: .player
+        case .ball: .ball
         case .spotlight: .spotlight
         }
     }

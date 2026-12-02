@@ -15,6 +15,7 @@ import SwiftUI
 /// - `-openBoard YES` opens a tactics board with sample drawings
 /// - Promo: `-landscape YES`, `-seekTo <s>`, `-demoDraw YES` (draws stroke by stroke),
 ///   `-demoSpotlight x,y` (tracks the player there), `-autoPlay YES`
+/// - `-cloudSchemaSeed YES` (device) writes every CloudKit record type and field into the Development schema
 /// - `-demoTeam YES` shows a local demo team with folders, a video, a board and a playlist (no iCloud)
 /// - `-openClip YES` opens a clip of the newest match (makes one if needed); `-startTrim YES` starts trimming it
 enum DebugSeed {
@@ -38,6 +39,10 @@ enum DebugSeed {
             if let peer = browser.cameras.first {
                 startLive(LiveSession(source: PeerVideoSource(browser: browser, peer: peer), title: String(localized: "League match"), context: context))
             }
+            return
+        }
+        if defaults("cloudSchemaSeed") {
+            await TeamStore.shared.debugSeedCloudSchema()
             return
         }
         if defaults("demoTeam") {
@@ -191,9 +196,10 @@ enum DebugSeed {
         }
         // A request made before the scene is active is sometimes ignored; ask again.
         Task { @MainActor in
-            for _ in 0..<3 {
+            for _ in 0..<12 {
                 try? await Task.sleep(for: .milliseconds(500))
                 guard scene.effectiveGeometry.interfaceOrientation.isPortrait else { return }
+                scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
             }
         }
@@ -217,17 +223,22 @@ enum DebugSeed {
                        style: AnnotationStyle(color: color, width: 6, dash: .solid), anchorTime: 0)
         }
         let ids = (0..<9).map { _ in UUID() }
+        let ballID = UUID()
+        func ball(_ x: CGFloat, _ y: CGFloat) -> Annotation {
+            Annotation(id: ballID, shape: .ball(center: CGPoint(x: x, y: y), radius: 13),
+                       style: Tool.defaultStyle(for: .ball), anchorTime: 0)
+        }
         let first = [
             token(ids[0], 0.60, 0.25, "1", .blue), token(ids[1], 0.60, 0.75, "2", .blue), token(ids[2], 0.74, 0.20, "3", .blue),
             token(ids[3], 0.76, 0.80, "4", .blue), token(ids[4], 0.70, 0.50, "5", .blue),
             token(ids[5], 0.84, 0.35, "1", .red), token(ids[6], 0.84, 0.65, "2", .red), token(ids[7], 0.76, 0.42, "3", .red),
-            token(ids[8], 0.76, 0.58, "4", .red),
+            token(ids[8], 0.76, 0.58, "4", .red), ball(0.63, 0.73),
         ]
         let second = [
             token(ids[0], 0.62, 0.35, "1", .blue), token(ids[1], 0.66, 0.78, "2", .blue), token(ids[2], 0.82, 0.18, "3", .blue),
             token(ids[3], 0.84, 0.72, "4", .blue), token(ids[4], 0.78, 0.50, "5", .blue),
             token(ids[5], 0.86, 0.30, "1", .red), token(ids[6], 0.87, 0.60, "2", .red), token(ids[7], 0.74, 0.40, "3", .red),
-            token(ids[8], 0.80, 0.62, "4", .red),
+            token(ids[8], 0.80, 0.62, "4", .red), ball(0.82, 0.70),
             Annotation(shape: .arrow(CGPoint(x: 0.66, y: 0.74), CGPoint(x: 0.82, y: 0.70)),
                        style: AnnotationStyle(color: .white, width: 6, dash: .dashed), anchorTime: 0),
             Annotation(shape: .arrow(CGPoint(x: 0.84, y: 0.70), CGPoint(x: 0.91, y: 0.52)),

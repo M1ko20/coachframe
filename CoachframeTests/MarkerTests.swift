@@ -84,3 +84,19 @@ struct TeamFolderTests {
         #expect(TeamMarker.decode(TeamMarker.encode(clip)) == clip)
     }
 }
+
+struct MarkerClipWindowTests {
+    @Test func endsAfterTheMarker() {
+        #expect(MarkerClipWindow.window(at: 100, length: 30, after: 4, duration: 600) == 74...104)
+    }
+
+    @Test func staysInsideTheVideo() {
+        #expect(MarkerClipWindow.window(at: 5, length: 30, after: 4, duration: 600) == 0...30)
+        #expect(MarkerClipWindow.window(at: 598, length: 30, after: 4, duration: 600) == 570...600)
+        #expect(MarkerClipWindow.window(at: 5, length: 30, after: 4, duration: 12) == 0...12)
+    }
+
+    @Test func noWindowWithoutVideo() {
+        #expect(MarkerClipWindow.window(at: 5, length: 30, after: 4, duration: 0) == nil)
+    }
+}

@@ -263,6 +263,16 @@
         }
       }
     },
+    "Ball": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Míček"
+          }
+        }
+      }
+    },
     "Battery %lld %%. Connect a charger.": {
       "localizations": {
         "cs": {
@@ -1346,6 +1356,16 @@
         }
       }
     },
+    "Marker only": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen značka"
+          }
+        }
+      }
+    },
     "Markers": {
       "localizations": {
         "cs": {
@@ -2002,6 +2022,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uložit do mé knihovny"
+          }
+        }
+      }
+    },
+    "Saved to Clips: %@ %@, %lld s": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uloženo do klipů: %1$@ %2$@, %3$lld s"
           }
         }
       }

@@ -169,7 +169,7 @@ struct AnalysisWorkspace: View {
     private var moreMenu: some View {
         Menu {
             if let match = markerMatch {
-                MarkerMenuItems(onAdd: { addMarker($0, to: match) },
+                MarkerMenuItems(onAdd: { addMarker($0, clip: $1, to: match) },
                                 onHighlights: item is Match ? { openHighlights() } : nil,
                                 onStats: item is Match ? { showsStats = true } : nil,
                                 onEdit: { editsMarkers = true })
@@ -215,7 +215,7 @@ struct AnalysisWorkspace: View {
                         .disabled(!controller.isReady)
                 }
                 if let match = markerMatch {
-                    MarkerMenu(onAdd: { addMarker($0, to: match) },
+                    MarkerMenu(onAdd: { addMarker($0, clip: $1, to: match) },
                                onHighlights: item is Match ? { openHighlights() } : nil,
                                onStats: item is Match ? { showsStats = true } : nil,
                                onEdit: { editsMarkers = true })
@@ -464,11 +464,30 @@ struct AnalysisWorkspace: View {
         return nil
     }
 
-    private func addMarker(_ type: MarkerType, to match: Match) {
+    /// Adds a marker at the playhead; with a length, also saves its clip (ending a moment after it).
+    private func addMarker(_ type: MarkerType, clip length: ClipLength?, to match: Match) {
         let time = (item.playWindow?.lowerBound ?? 0) + controller.currentTime
         context.insert(Marker(match: match, time: time, type: type))
+        let timecode = FrameMath.timecode(time)
+        guard let length,
+              let window = MarkerClipWindow.window(at: time, length: length.seconds,
+                                                   after: LiveSession.markerClipAfter,
+                                                   duration: max(match.duration, controller.duration + (item.playWindow?.lowerBound ?? 0)))
+        else {
+            try? context.save()
+            show(type.name + " · " + FrameMath.timecode(controller.currentTime))
+            return
+        }
+        let clip = Clip(title: "\(type.name) \(timecode)", match: match, videoPath: nil,
+                        start: window.lowerBound, end: window.upperBound)
+        context.insert(clip)
         try? context.save()
-        show(type.name + " · " + FrameMath.timecode(controller.currentTime))
+        show(String(localized: "Saved to Clips: \(type.name) \(timecode), \(length.rawValue) s"))
+        Task {
+            guard let url = match.mediaURL else { return }
+            clip.thumbnailPath = await MediaStore.makeThumbnail(for: url, at: clip.start + clip.duration / 2)
+            try? context.save()
+        }
     }
 
     #if DEBUG

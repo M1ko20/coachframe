@@ -102,3 +102,79 @@ struct BoardPlayerSpeedTests {
         #expect(abs(player.time(at: start.addingTimeInterval(4)) - 4) < 1e-6)
     }
 }
+
+struct BoardTokenTests {
+    private let space = VideoSpace(size: CGSize(width: 1000, height: 1000))
+
+    private func setup(tool: Tool) -> (AnnotationStore, ToolState, AnnotationInteraction, Annotation) {
+        let store = AnnotationStore()
+        let tools = ToolState()
+        tools.tool = tool
+        let ball = Annotation(shape: .ball(center: CGPoint(x: 0.5, y: 0.5), radius: 13),
+                              style: Tool.defaultStyle(for: .ball), anchorTime: 0)
+        store.add(ball)
+        return (store, tools, AnnotationInteraction(store: store, tools: tools), ball)
+    }
+
+    private func center(_ annotation: Annotation?) -> CGPoint? {
+        switch annotation?.shape {
+        case .ball(let c, _)?, .player(let c, _, _)?: c
+        default: nil
+        }
+    }
+
+    @Test func touchMovesTheBallWithALineToolSelected() {
+        let (store, _, interaction, ball) = setup(tool: .line)
+        interaction.begin(at: CGPoint(x: 500, y: 500), space: space)
+        interaction.update(to: CGPoint(x: 700, y: 600), space: space)
+        interaction.end(at: CGPoint(x: 700, y: 600), space: space)
+        #expect(store.annotations.count == 1)
+        let moved = center(store.annotations.first { $0.id == ball.id })
+        #expect(abs((moved?.x ?? 0) - 0.7) < 0.001 && abs((moved?.y ?? 0) - 0.6) < 0.001)
+    }
+
+    @Test func aLineStartedNextToTheBallIsDrawnAndLeavesItAlone() {
+        let (store, _, interaction, ball) = setup(tool: .line)
+        interaction.begin(at: CGPoint(x: 300, y: 300), space: space)
+        interaction.update(to: CGPoint(x: 800, y: 500), space: space)
+        interaction.end(at: CGPoint(x: 800, y: 500), space: space)
+        #expect(store.annotations.count == 2)
+        #expect(center(store.annotations.first { $0.id == ball.id }) == CGPoint(x: 0.5, y: 0.5))
+    }
+
+    @Test func selectToolMovesATokenToo() {
+        let (store, _, interaction, ball) = setup(tool: .select)
+        interaction.begin(at: CGPoint(x: 500, y: 500), space: space)
+        interaction.update(to: CGPoint(x: 800, y: 800), space: space)
+        interaction.end(at: CGPoint(x: 800, y: 800), space: space)
+        #expect(store.selectedID == ball.id)
+        #expect(center(store.annotations.first) == CGPoint(x: 0.8, y: 0.8))
+    }
+
+    @Test func tapWithTheBallToolAddsABallButNotOnTopOfOne() {
+        let (store, _, interaction, _) = setup(tool: .ball)
+        interaction.begin(at: CGPoint(x: 200, y: 200), space: space)
+        interaction.end(at: CGPoint(x: 200, y: 200), space: space)
+        #expect(store.annotations.count == 2)
+        interaction.begin(at: CGPoint(x: 500, y: 500), space: space)
+        interaction.end(at: CGPoint(x: 500, y: 500), space: space)
+        #expect(store.annotations.count == 2)
+    }
+
+    @Test func ballMovesBetweenSteps() {
+        let id = UUID()
+        func ball(_ x: CGFloat) -> Annotation {
+            Annotation(id: id, shape: .ball(center: CGPoint(x: x, y: 0.5), radius: 13),
+                       style: Tool.defaultStyle(for: .ball), anchorTime: 0)
+        }
+        let middle = BoardAnimation.between([ball(0.2)], [ball(0.6)], progress: 0.5)
+        #expect(abs((center(middle.first)?.x ?? 0) - 0.4) < 0.001)
+    }
+
+    @Test func oldBoardsWithoutABallStillDecode() throws {
+        let player = Annotation(shape: .player(center: CGPoint(x: 0.1, y: 0.2), label: "7", radius: 26),
+                                style: Tool.defaultStyle(for: .player), anchorTime: 0)
+        let data = try JSONEncoder().encode([player])
+        #expect(try JSONDecoder().decode([Annotation].self, from: data) == [player])
+    }
+}

@@ -45,3 +45,15 @@ nonisolated enum ClipLength: Int, CaseIterable, Codable, Sendable {
     case s10 = 10, s20 = 20, s30 = 30, s60 = 60
     var seconds: Double { Double(rawValue) }
 }
+
+/// The clip window for a marker added after the game (analysis): `length` seconds
+/// ending `after` seconds past the marker, kept inside the video.
+nonisolated enum MarkerClipWindow {
+    static func window(at time: Double, length: Double, after: Double, duration: Double) -> ClosedRange<Double>? {
+        guard duration > 0, length > 0 else { return nil }
+        let start = max(0, min(time + after, duration) - length)
+        let end = min(duration, start + length)
+        guard end > start else { return nil }
+        return start...end
+    }
+}

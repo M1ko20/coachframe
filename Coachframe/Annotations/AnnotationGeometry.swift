@@ -75,6 +75,10 @@ nonisolated enum AnnotationGeometry {
         case .player(let center, _, let radius):
             let c = space.toView(center)
             return hypot(point.x - c.x, point.y - c.y) <= CGFloat(radius) * space.unit + tolerance / 2
+        case .ball(let center, let radius):
+            // Small on screen: the touch area stays finger sized.
+            let c = space.toView(center)
+            return hypot(point.x - c.x, point.y - c.y) <= max(CGFloat(radius) * space.unit + tolerance, 26)
         case .spotlight(let keys):
             guard let key = Spotlight.key(keys, at: time ?? keys.first?.time ?? 0) else { return false }
             let c = space.toView(key.center)
@@ -103,6 +107,7 @@ nonisolated enum AnnotationGeometry {
         case .circle(let c, let radius): return .circle(center: move(c), radius: radius)
         case .text(let o, let s, let f): return .text(origin: move(o), string: s, fontSize: f)
         case .player(let c, let label, let r): return .player(center: move(c), label: label, radius: r)
+        case .ball(let c, let r): return .ball(center: move(c), radius: r)
         case .spotlight(let keys):
             return .spotlight(keys.map { SpotlightKey(time: $0.time, center: move($0.center), radius: $0.radius) })
         }

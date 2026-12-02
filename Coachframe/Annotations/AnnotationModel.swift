@@ -57,6 +57,8 @@ nonisolated enum AnnotationShape: Codable, Hashable, Sendable {
     case text(origin: CGPoint, string: String, fontSize: Double)
     /// A player on the tactics board: filled disc with a number. Radius in video units.
     case player(center: CGPoint, label: String, radius: Double)
+    /// A floorball on the tactics board. Radius in video units.
+    case ball(center: CGPoint, radius: Double)
     /// A light on a moving player in a video: where they are over time (tracked).
     case spotlight([SpotlightKey])
 }
@@ -106,6 +108,16 @@ extension Array where Element == Annotation {
     }
 }
 
+extension AnnotationShape {
+    /// Players and balls: pieces on the board that a finger moves, whatever the tool.
+    nonisolated var isToken: Bool {
+        switch self {
+        case .player, .ball: true
+        default: false
+        }
+    }
+}
+
 nonisolated struct Annotation: Codable, Hashable, Identifiable, Sendable {
     var id = UUID()
     var shape: AnnotationShape
@@ -121,14 +133,14 @@ nonisolated struct Annotation: Codable, Hashable, Identifiable, Sendable {
 }
 
 nonisolated enum Tool: String, CaseIterable, Codable, Sendable {
-    case select, pen, line, arrow, circle, rect, text, player, spotlight
+    case select, pen, line, arrow, circle, rect, text, player, ball, spotlight
     /// Removes the drawings it touches. Has its own button under the style, not a place in the list.
     case eraser
 
     /// Tools on the tactics board (no video to track).
     static let boardTools: [Tool] = allCases.filter { $0 != .spotlight && $0 != .eraser }
     /// Tools over a video.
-    static let videoTools: [Tool] = allCases.filter { $0 != .player && $0 != .eraser }
+    static let videoTools: [Tool] = allCases.filter { $0 != .player && $0 != .ball && $0 != .eraser }
 
     var systemImage: String {
         switch self {
@@ -140,18 +152,20 @@ nonisolated enum Tool: String, CaseIterable, Codable, Sendable {
         case .rect: "rectangle"
         case .text: "textformat"
         case .player: "person.crop.circle"
+        case .ball: "circle.dotted.circle"
         case .spotlight: "smallcircle.filled.circle"
         case .eraser: "eraser"
         }
     }
 
-    var hasDash: Bool { ![.text, .select, .player, .spotlight, .eraser].contains(self) }
+    var hasDash: Bool { ![.text, .select, .player, .ball, .spotlight, .eraser].contains(self) }
 
     static func defaultStyle(for tool: Tool) -> AnnotationStyle {
         switch tool {
         case .text: AnnotationStyle(color: .white, width: 6, dash: .solid)
         case .circle, .rect, .spotlight: AnnotationStyle(color: .yellow, width: 6, dash: .solid)
         case .player: AnnotationStyle(color: .blue, width: 6, dash: .solid)
+        case .ball: AnnotationStyle(color: .white, width: 6, dash: .solid)
         default: AnnotationStyle(color: .red, width: 6, dash: .solid)
         }
     }
@@ -174,6 +188,16 @@ nonisolated func tokenRadius(forWidth width: Double) -> Double {
     case ..<8: 26
     case ..<12: 34
     default: 44
+    }
+}
+
+/// Ball radius in video units for a style width: about half a player token.
+nonisolated func ballRadius(forWidth width: Double) -> Double {
+    switch width {
+    case ..<4: 10
+    case ..<8: 13
+    case ..<12: 17
+    default: 22
     }
 }
 

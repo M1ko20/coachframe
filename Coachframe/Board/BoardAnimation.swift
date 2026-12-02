@@ -33,26 +33,25 @@ nonisolated enum BoardAnimation {
         return (steps[steps.count - 1], steps.count - 1)
     }
 
-    /// The next step's drawing with its players part of the way there. Drawings
-    /// other than players switch over halfway; players new in the next step appear then too.
+    /// The next step's drawing with its players and balls part of the way there. Other
+    /// drawings switch over halfway; players and balls new in the next step appear then too.
     static func between(_ from: [Annotation], _ to: [Annotation], progress p: Double) -> [Annotation] {
         let previous = Dictionary(from.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        func isPlayer(_ annotation: Annotation) -> Bool {
-            if case .player = annotation.shape { true } else { false }
-        }
         // Lines, arrows and text of the step before halfway, of the next step after.
-        var result = (p < 0.5 ? from : to).filter { !isPlayer($0) }
-        // Players: the ones in both steps move, new ones appear halfway, leaving ones are gone.
-        for annotation in to {
-            guard case .player(let end, let label, let endRadius) = annotation.shape else { continue }
-            if let old = previous[annotation.id], case .player(let start, _, let startRadius) = old.shape {
-                var moving = annotation
-                moving.shape = .player(center: CGPoint(x: start.x + (end.x - start.x) * p, y: start.y + (end.y - start.y) * p),
-                                       label: label, radius: startRadius + (endRadius - startRadius) * p)
-                result.append(moving)
-            } else if p >= 0.5 {
-                result.append(annotation)
+        var result = (p < 0.5 ? from : to).filter { !$0.shape.isToken }
+        func mix(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p) }
+        // Players and balls: the ones in both steps move, new ones appear halfway, leaving ones are gone.
+        for annotation in to where annotation.shape.isToken {
+            var moving = annotation
+            switch (previous[annotation.id]?.shape, annotation.shape) {
+            case (.player(let start, _, let startRadius)?, .player(let end, let label, let endRadius)):
+                moving.shape = .player(center: mix(start, end), label: label, radius: startRadius + (endRadius - startRadius) * p)
+            case (.ball(let start, let startRadius)?, .ball(let end, let endRadius)):
+                moving.shape = .ball(center: mix(start, end), radius: startRadius + (endRadius - startRadius) * p)
+            default:
+                if p < 0.5 { continue }
             }
+            result.append(moving)
         }
         return result
     }

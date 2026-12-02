@@ -25,6 +25,10 @@ final class AnnotationInteraction {
     @ObservationIgnored private var gestureStart: CGPoint?
     @ObservationIgnored private var freehand: [CGPoint] = []
     @ObservationIgnored private var moving: Annotation?
+    /// A player or ball is being dragged (any tool but the eraser).
+    @ObservationIgnored private var draggingToken = false
+    /// The touch started on a player or ball (no new one is added there).
+    @ObservationIgnored private var startedOnToken = false
     /// Drawings the eraser has touched in this stroke; hidden now, removed when it ends.
     private var erased: Set<UUID> = []
 
@@ -56,22 +60,33 @@ final class AnnotationInteraction {
 
     // MARK: Touch phases
 
+    /// The topmost player or ball under the point.
+    func token(at point: CGPoint, space: VideoSpace) -> Annotation? {
+        store.annotations.last { $0.shape.isToken && AnnotationGeometry.hitTest($0, at: point, in: space) }
+    }
+
+    /// A touch (finger or Pencil) that starts on a player or ball moves it, whatever the
+    /// tool except the eraser: a line can stay selected while the players are moved.
     func begin(at point: CGPoint, space: VideoSpace) {
         gestureStart = point
+        let onToken = token(at: point, space: space)
+        startedOnToken = onToken != nil
+        if tools.tool != .eraser, let onToken {
+            draggingToken = true
+            moving = onToken
+            if [.select, .player, .ball].contains(tools.tool) { store.selectedID = onToken.id }
+            return
+        }
         switch tools.tool {
         case .select:
             let time = currentTime()
             let hit = store.annotations.last { AnnotationGeometry.hitTest($0, at: point, in: space, time: time) }
             store.selectedID = hit?.id
             moving = hit
-        case .player:
-            // Touching a token drags it; anywhere else a tap adds one.
-            let hit = store.annotations.last {
-                if case .player = $0.shape { return AnnotationGeometry.hitTest($0, at: point, in: space) }
-                return false
-            }
-            store.selectedID = hit?.id
-            moving = hit
+        case .player, .ball:
+            // A tap on an empty spot adds one (see `end`).
+            store.selectedID = onToken?.id
+            moving = nil
         case .eraser:
             erase(at: point, space: space)
         case .pen:
@@ -86,8 +101,14 @@ final class AnnotationInteraction {
         guard let start = gestureStart else { return }
         let a = space.toVideo(start), b = space.toVideo(point)
         let style = tools.currentStyle
+        if draggingToken, let moving {
+            var moved = moving
+            moved.shape = AnnotationGeometry.translated(moving.shape, by: CGVector(dx: b.x - a.x, dy: b.y - a.y))
+            draft = moved
+            return
+        }
         switch tools.tool {
-        case .select, .player:
+        case .select:
             guard let moving else { return }
             var moved = moving
             moved.shape = AnnotationGeometry.translated(moving.shape, by: CGVector(dx: b.x - a.x, dy: b.y - a.y))
@@ -107,7 +128,7 @@ final class AnnotationInteraction {
             draft = shapeDraft(.circle(center: a, radius: radius), style)
         case .eraser:
             erase(at: point, space: space)
-        case .text, .spotlight:
+        case .text, .spotlight, .player, .ball:
             break
         }
     }
@@ -117,6 +138,15 @@ final class AnnotationInteraction {
         defer { reset() }
         guard let start = gestureStart else { return }
         let travelled = hypot(point.x - start.x, point.y - start.y)
+
+        if draggingToken {
+            if let draft, travelled > 2 {
+                store.replace(draft)
+            } else if let moving, tapCount >= 2, case .player(let center, let label, _) = moving.shape {
+                textPrompt = TextPrompt(origin: center, editing: moving, text: label)
+            }
+            return
+        }
 
         switch tools.tool {
         case .select:
@@ -134,11 +164,7 @@ final class AnnotationInteraction {
         case .pen:
             if let draft { store.add(draft) }
         case .player:
-            if let draft, travelled > 2 {
-                store.replace(draft)
-            } else if let moving, tapCount >= 2, case .player(let center, let label, _) = moving.shape {
-                textPrompt = TextPrompt(origin: center, editing: moving, text: label)
-            } else if moving == nil, travelled < 10 {
+            if !startedOnToken, travelled < 10 {
                 let style = tools.style(for: .player)
                 let label = nextTokenLabel(in: store.annotations, color: style.color)
                 let token = Annotation(shape: .player(center: space.toVideo(point), label: label,
@@ -146,6 +172,14 @@ final class AnnotationInteraction {
                                        style: style, anchorTime: currentTime())
                 store.add(token)
                 store.selectedID = token.id
+            }
+        case .ball:
+            if !startedOnToken, travelled < 10 {
+                let style = tools.style(for: .ball)
+                let ball = Annotation(shape: .ball(center: space.toVideo(point), radius: ballRadius(forWidth: style.width)),
+                                      style: style, anchorTime: currentTime())
+                store.add(ball)
+                store.selectedID = ball.id
             }
         case .spotlight:
             if travelled < 10 { onSpotlight?(space.toVideo(point)) }
@@ -165,6 +199,8 @@ final class AnnotationInteraction {
         gestureStart = nil
         draft = nil
         moving = nil
+        draggingToken = false
+        startedOnToken = false
         freehand = []
         erased = []
     }

@@ -22,3 +22,4 @@ AppStore/screenshots/
 
 # Promo video and framed screenshots (scripts/promo, scripts/frame_screenshots.py)
 AppStore/media/
+__pycache__/
