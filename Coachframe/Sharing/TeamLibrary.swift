@@ -95,9 +95,14 @@ extension TeamStore {
             guard let created = await createFolder(named: playlist.title, in: folder, team: team, context: context) else { return }
             var items: [String] = []
             for clip in clips {
-                guard let source = UploadSource(clip),
-                      let name = await upload(source, to: team, folder: created.recordName) else { continue }
-                items.append(name)
+                guard let source = UploadSource(clip) else { continue }
+                // One more try for a clip that failed (a dropped connection); the playlist is made with what got there.
+                var name = await upload(source, to: team, folder: created.recordName)
+                if name == nil {
+                    dismissFailedUploads(titled: source.title)
+                    name = await upload(source, to: team, folder: created.recordName)
+                }
+                if let name { items.append(name) }
             }
             let record = CKRecord(recordType: CloudConfig.RecordType.playlist,
                                   recordID: CKRecord.ID(recordName: UUID().uuidString, zoneID: team.ref.zoneID))
@@ -222,13 +227,20 @@ extension TeamStore {
         }
         do {
             let ids = names.map { CKRecord.ID(recordName: $0, zoneID: team.ref.zoneID) }
-            _ = try await database(for: team.ref).modifyRecords(saving: [], deleting: ids)
-            removeLocalMirror(of: teamID, removing: Set(names), context: context)
+            // CloudKit takes at most 400 changes per request.
+            for start in stride(from: 0, to: ids.count, by: Self.batchSize) {
+                let batch = Array(ids[start..<min(start + Self.batchSize, ids.count)])
+                _ = try await database(for: team.ref).modifyRecords(saving: [], deleting: batch)
+                removeLocalMirror(of: teamID, removing: Set(batch.map(\.recordName)), context: context)
+            }
             try? context.save()
         } catch {
             report(error)
         }
     }
+
+    /// Records per delete request (CloudKit's limit is 400).
+    nonisolated static let batchSize = 350
 
     func folders(of teamID: String, context: ModelContext) -> [SharedFolder] {
         (try? context.fetch(FetchDescriptor<SharedFolder>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
@@ -251,7 +263,7 @@ extension TeamStore {
         descendants(of: folder, parents: Dictionary(folders.map { ($0.recordName, $0.parent) }, uniquingKeysWith: { a, _ in a }))
     }
 
-    private func removeLocalMirror(of teamID: String, removing names: Set<String>, context: ModelContext) {
+    func removeLocalMirror(of teamID: String, removing names: Set<String>, context: ModelContext) {
         for video in (try? context.fetch(FetchDescriptor<SharedVideo>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
             where names.contains(video.recordName) {
             MediaStore.remove(video.localPath)

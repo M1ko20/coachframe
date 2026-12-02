@@ -186,6 +186,7 @@ final class TeamStore {
             }
             teams.removeAll { $0.id == team.id }
             removeLocalMirror(of: team.id, keeping: nil, context: context)
+            Self.setChangeToken(nil, for: team.id)
             try? context.save()
         } catch {
             report(error)
@@ -212,9 +213,12 @@ final class TeamStore {
         #endif
         let db = database(for: team.ref)
         let names = await participantNames(team)
+        // With a token only what changed since the last sync comes down (and its posters).
+        let previous = Self.changeToken(for: team.id)
         do {
-            var token: CKServerChangeToken?
+            var token = previous
             var seen = Set<String>()
+            var deleted = Set<String>()
             repeat {
                 let changes = try await db.recordZoneChanges(
                     inZoneWith: team.ref.zoneID, since: token,
@@ -233,15 +237,40 @@ final class TeamStore {
                     }
                     seen.insert(id.recordName)
                 }
+                deleted.formUnion(changes.deletions.map(\.recordID.recordName))
                 token = changes.changeToken
                 if !changes.moreComing { break }
             } while true
-            removeLocalMirror(of: team.id, keeping: seen, context: context)
+            if previous == nil {
+                // A full listing: whatever is not in it is gone.
+                removeLocalMirror(of: team.id, keeping: seen, context: context)
+            } else {
+                removeLocalMirror(of: team.id, removing: deleted, context: context)
+            }
             try? context.save()
+            Self.setChangeToken(token, for: team.id)
             lastSync[team.id] = .now
+        } catch let error as CKError where error.code == .changeTokenExpired && previous != nil {
+            // Too old to continue from: list everything again.
+            Self.setChangeToken(nil, for: team.id)
+            await sync(team, context: context)
         } catch {
             report(error)
         }
+    }
+
+    // MARK: Change tokens
+
+    private static func tokenKey(_ teamID: String) -> String { "teamChangeToken." + teamID }
+
+    static func changeToken(for teamID: String) -> CKServerChangeToken? {
+        guard let data = UserDefaults.standard.data(forKey: tokenKey(teamID)) else { return nil }
+        return try? NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: data)
+    }
+
+    static func setChangeToken(_ token: CKServerChangeToken?, for teamID: String) {
+        let data = token.flatMap { try? NSKeyedArchiver.archivedData(withRootObject: $0, requiringSecureCoding: true) }
+        UserDefaults.standard.set(data, forKey: tokenKey(teamID))
     }
 
     /// Syncs unless it happened in the last half minute (opening folders one after another).
@@ -441,6 +470,11 @@ final class TeamStore {
         let upload = Upload(title: source.title, teamName: team.name)
         uploads.append(upload)
         return await run(upload.id, source: source, team: team, folder: folder)
+    }
+
+    /// Clears error banners of a video about to be tried again.
+    func dismissFailedUploads(titled title: String) {
+        uploads.removeAll { $0.title == title && $0.error != nil }
     }
 
     func dismissUpload(_ id: UUID) {

@@ -15,10 +15,14 @@ struct LiveSetupView: View {
     @State private var testFile: URL?
     @State private var showsFileImporter = false
     @State private var browser = CameraBrowser()
+    @AppStorage("ipCameraURL") private var ipAddress = ""
+    @AppStorage("ipCameraUser") private var ipUser = ""
+    @State private var ipPassword = Keychain.read(Keychain.ipCameraPassword) ?? ""
 
     enum SourceChoice: Hashable {
         case camera(CaptureVideoSource.Camera)
         case peer(MCPeerID)
+        case ipCamera
         case file
     }
 
@@ -42,6 +46,9 @@ struct LiveSetupView: View {
                                   detail: Text("Camera of a nearby device"),
                                   systemImage: "iphone.radiowaves.left.and.right")
                     }
+                    choiceRow(.ipCamera, title: Text("IP camera"),
+                              detail: Text(ipAddress.isEmpty ? String(localized: "On the same Wi-Fi, over RTSP") : ipAddress),
+                              systemImage: "network")
                     choiceRow(.file, title: Text("Video file as camera"),
                               detail: Text(testFile?.lastPathComponent ?? String(localized: "For trying the live mode without a camera")),
                               systemImage: "film")
@@ -53,6 +60,24 @@ struct LiveSetupView: View {
                             Text("No camera found. Connect a USB-C camera or use a video file.")
                         }
                         Text("To use an iPhone as the camera, open Coachframe on it and choose Use as camera. Both devices need Wi-Fi and Bluetooth on; no network is needed.")
+                    }
+                }
+                if selection == .ipCamera {
+                    Section {
+                        TextField(text: $ipAddress, prompt: Text(verbatim: "rtsp://192.168.1.20:554/stream1")) {
+                            Text("Address")
+                        }
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        TextField("User name", text: $ipUser)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        SecureField("Password", text: $ipPassword)
+                    } header: {
+                        Text("IP camera")
+                    } footer: {
+                        Text("The address is in the camera's manual or app (RTSP stream). Set the camera to H.264 or H.265; its sound is not recorded yet.")
                     }
                 }
             }
@@ -101,8 +126,15 @@ struct LiveSetupView: View {
         switch selection {
         case .camera, .peer: true
         case .file: testFile != nil
+        case .ipCamera: ipURL != nil
         case nil: false
         }
+    }
+
+    private var ipURL: URL? {
+        let text = ipAddress.trimmingCharacters(in: .whitespaces)
+        guard text.lowercased().hasPrefix("rtsp://"), let url = URL(string: text), url.host() != nil else { return nil }
+        return url
     }
 
     private func choiceRow(_ choice: SourceChoice, title: Text, detail: Text, systemImage: String) -> some View {
@@ -138,6 +170,11 @@ struct LiveSetupView: View {
         case .camera(let camera): onStart(CaptureVideoSource(camera: camera), matchTitle)
         case .peer(let peer): onStart(PeerVideoSource(browser: browser, peer: peer), matchTitle)
         case .file: if let testFile { onStart(FileVideoSource(url: testFile), matchTitle) }
+        case .ipCamera:
+            guard let ipURL else { return }
+            Keychain.save(ipPassword, for: Keychain.ipCameraPassword)
+            onStart(RTSPVideoSource(url: ipURL, user: ipUser.trimmingCharacters(in: .whitespaces), password: ipPassword),
+                    matchTitle)
         case nil: break
         }
     }

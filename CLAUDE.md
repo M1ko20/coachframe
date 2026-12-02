@@ -108,8 +108,12 @@ CoachframeTests/
   1. `CaptureVideoSource`: `AVCaptureSession`, vestavěná kamera **nebo USB-C
      kamera** (`AVCaptureDevice.DeviceType.external`). **Začínáme tímhle.**
   2. `FileVideoSource`: testovací soubor jako živý zdroj (simulátor, testy).
-  3. `RTSPVideoSource`: IP kamera, až později (cílový stav). Rozhraní se kvůli
-     ní nesmí měnit.
+  3. ✅ `RTSPVideoSource`: IP kamera (`Live/RTSP/`), vlastní implementace bez knihovny.
+     RTSP přes TCP s RTP prokládaným ve spojení, H.264 i H.265, přihlášení Basic
+     i Digest. Snímky se skládají z RTP (`VideoDepacketizer`, čistý typ s testy) a
+     zapisují **bez překódování**. Čas kamery převádí `RTPClock` (pomalu dorovnává
+     drift). Po výpadku se sama znovu připojí. Zvuk z kamery zatím ne. Heslo je
+     v Keychainu.
   4. ✅ `PeerVideoSource`: iPhone (nebo iPad) na tribuně přes Multipeer
      (`Live/Remote/`). Telefon (`CameraBroadcaster`, „Použít jako kameru“) kóduje
      H.264 (klíčový snímek každou 1 s, bez B-snímků) a posílá `CameraPacket`y.
@@ -241,7 +245,7 @@ nativní iPadOS, ne generický SaaS dashboard.
 5. ✅ Živý režim: `VideoSource`, `SegmentWriter`, tlačítko klipu, značky
    (`FileVideoSource` + `CaptureVideoSource`).
 6. ✅ Sdílení přes CloudKit (týmy). Ověřit na dvou zařízeních se dvěma Apple ID.
-7. IP kamera (RTSP).
+7. ✅ IP kamera (RTSP). Zvuk z IP kamery (AAC přes RTP) zatím chybí.
 
 ## Zjištěno při stavbě (neměnit bez důvodu)
 
@@ -282,7 +286,14 @@ Launch argumenty (`xcrun simctl launch <sim> cz.mikolas.coachframe …`):
 - `-openClip YES`: otevře klip nejnovějšího zápasu (případně ho vytvoří), `-startTrim YES` rovnou spustí ořez
 - Promo a screenshoty: `-landscape YES` (otočí appku na šířku), `-seekTo <s>`, `-demoDraw YES`
   (kreslí tah po tahu), `-demoSpotlight x,y`, `-autoPlay YES`. Postup je v `scripts/promo/README.md`.
+- `-rtspURL <url>`: živý režim z IP kamery (RTSP)
 - `-AppleLanguages "(cs)"`: české UI
+
+IP kamera bez kamery: `scripts/fake_camera.py` je testovací RTSP server (H.264/H.265,
+volitelně Digest). Video připravit bez B-snímků, např.
+`ffmpeg -i TestMedia/sample-match.mp4 -an -pix_fmt yuv420p -c:v libx264 -bf 0 -g 30 -f h264 cam.h264`,
+pak `python3 scripts/fake_camera.py cam.h264 8554 admin:heslo` a appku spustit
+s `-rtspURL rtsp://admin:heslo@127.0.0.1:8554/cam`.
 
 Testovací video: `ffmpeg -f lavfi -i testsrc=size=1920x1080:rate=30:duration=40 -f lavfi -i sine=duration=40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest TestMedia/sample-match.mp4`
 

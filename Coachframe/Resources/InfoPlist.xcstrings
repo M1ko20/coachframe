@@ -67,13 +67,13 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coachframe se připojuje k iPhonu nebo iPadu poblíž, který slouží jako kamera na zápas."
+            "value": "Coachframe se připojuje ke kameře na zápas: k iPhonu nebo iPadu poblíž, nebo k IP kameře."
           }
         },
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Coachframe connects to a nearby iPhone or iPad used as the match camera."
+            "value": "Coachframe connects to the match camera: a nearby iPhone or iPad, or an IP camera."
           }
         }
       }

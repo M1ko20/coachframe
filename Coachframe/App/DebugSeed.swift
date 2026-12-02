@@ -10,6 +10,7 @@ import SwiftUI
 /// - `-autoClipAfter <s>` in the live mode: marks and opens a clip after s seconds
 /// - `-demoDrawings YES` with `-openFirst`: adds sample drawings (App Store screenshots)
 /// - `-cameraMode YES` opens Use as camera (with `-seedVideo` as the camera); `-autoAccept YES` accepts iPads
+/// - `-rtspURL <url>` records from an IP camera (RTSP)
 /// - `-livePeer YES` records from the first device found in camera mode
 /// - `-openBoard YES` opens a tactics board with sample drawings
 /// - Promo: `-landscape YES`, `-seekTo <s>`, `-demoDraw YES` (draws stroke by stroke),
@@ -22,6 +23,11 @@ enum DebugSeed {
                     select: (SidebarItem) -> Void, present: ([Clip]) -> Void) async {
         if defaults("cameraMode") {
             openCameraMode()
+            return
+        }
+        if let rtsp = UserDefaults.standard.string(forKey: "rtspURL"), let url = URL(string: rtsp) {
+            // Records from an IP camera (or an RTSP server on the Mac standing in for one).
+            startLive(LiveSession(source: RTSPVideoSource(url: url), title: String(localized: "League match"), context: context))
             return
         }
         if defaults("livePeer") {

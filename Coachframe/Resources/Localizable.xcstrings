@@ -173,6 +173,16 @@
         }
       }
     },
+    "Address": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresa"
+          }
+        }
+      }
+    },
     "After": {
       "localizations": {
         "cs": {
@@ -339,6 +349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera zařízení poblíž"
+          }
+        }
+      }
+    },
+    "Can't reach the camera at %@. Check that the iPad is on the same Wi-Fi as the camera.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera na adrese %@ neodpovídá. Zkontrolujte, že je iPad ve stejné Wi-Fi jako kamera."
           }
         }
       }
@@ -1126,6 +1146,16 @@
         }
       }
     },
+    "IP camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IP kamera"
+          }
+        }
+      }
+    },
     "Keep recording": {
       "localizations": {
         "cs": {
@@ -1616,6 +1646,16 @@
         }
       }
     },
+    "On the same Wi-Fi, over RTSP": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve stejné Wi-Fi, přes RTSP"
+          }
+        }
+      }
+    },
     "Only the coach who created the team can invite others.": {
       "localizations": {
         "cs": {
@@ -1692,6 +1732,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přihrávka do běhu"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heslo"
           }
         }
       }
@@ -2326,6 +2376,76 @@
         }
       }
     },
+    "The address is in the camera's manual or app (RTSP stream). Set the camera to H.264 or H.265; its sound is not recorded yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresu najdete v návodu nebo aplikaci kamery (RTSP stream). Nastavte kameru na H.264 nebo H.265; zvuk z ní se zatím nenahrává."
+          }
+        }
+      }
+    },
+    "The camera address should look like rtsp://192.168.1.20:554/stream1.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresa kamery má vypadat jako rtsp://192.168.1.20:554/stream1."
+          }
+        }
+      }
+    },
+    "The camera did not answer. Check the address and that the camera is on.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera neodpověděla. Zkontrolujte adresu a že je kamera zapnutá."
+          }
+        }
+      }
+    },
+    "The camera refused the stream (error %lld). Check the address of the stream.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera odmítla stream (chyba %lld). Zkontrolujte adresu streamu."
+          }
+        }
+      }
+    },
+    "The camera refused the user name or password.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera odmítla uživatelské jméno nebo heslo."
+          }
+        }
+      }
+    },
+    "The camera sends %@ video. Set it to H.264 or H.265 in the camera's settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera posílá video ve formátu %@. V nastavení kamery zvolte H.264 nebo H.265."
+          }
+        }
+      }
+    },
+    "The camera stream has no video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stream z kamery nemá obraz."
+          }
+        }
+      }
+    },
     "The clips of this playlist are no longer in the team.": {
       "localizations": {
         "cs": {
@@ -2562,6 +2682,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Použít jako kameru"
+          }
+        }
+      }
+    },
+    "User name": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uživatelské jméno"
           }
         }
       }

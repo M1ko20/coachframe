@@ -47,7 +47,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Coachframe connects to a nearby iPhone or iPad used as the match camera."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Coachframe connects to the match camera: a nearby iPhone or iPad, or an IP camera."
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSCameraUsageDescription: "Coachframe records the match so you can replay the last seconds as a clip."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Coachframe records the sound of the match and your voice when you record an analysis."
