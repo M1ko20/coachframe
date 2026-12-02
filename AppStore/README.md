@@ -27,10 +27,15 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 
 ## 3. iCloud (bez tohohle nebudou v App Store verzi fungovat Týmy)
 
-- [ ] Spustit appku z Xcode na iPadu, vytvořit tým, nasdílet do něj klip a otevřít ho.
-      Tím se v CloudKitu (prostředí Development) vytvoří schéma: typy `Team` a `Video` a všechna jejich pole.
-- [ ] V [CloudKit Console](https://icloud.developer.apple.com) › kontejner › Schema zkontrolovat,
-      že `Video` má pole `title`, `kind`, `duration`, `recordedAt`, `annotations`, `video`, `thumbnail`.
+- [ ] Spustit appku z Xcode na iPadu, vytvořit tým a v něm složku, nasdílet do něj zápas se značkami,
+      klip, taktickou tabuli a playlist, otevřít je a jednu věc přesunout do složky.
+      Tím se v CloudKitu (prostředí Development) vytvoří schéma se všemi typy a poli.
+- [ ] V [CloudKit Console](https://icloud.developer.apple.com) › kontejner › Schema zkontrolovat typy a pole:
+  - `Team`: `name`
+  - `Video`: `title`, `kind`, `duration`, `recordedAt`, `annotations`, `video`, `thumbnail`, `folder`, `markers`
+  - `Folder`: `name`, `parent`
+  - `Board`: `title`, `steps`, `layout`, `speed`, `folder`
+  - `Playlist`: `title`, `items`, `folder`
 - [ ] **Deploy Schema Changes to Production.** Musí to proběhnout před odesláním buildu ke schválení.
 - [ ] Vyzkoušet Týmy na dvou zařízeních se dvěma různými Apple ID (pozvánka, sdílení, úprava kresby).
 
@@ -56,8 +61,10 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 - **App Review Information:** jméno, telefon a e-mail pro recenzenta (vidí je jen Apple),
   „Sign-in required“ vypnuté.
 - **Dostupnost na Apple Vision Pro a Macu:** vypnout, není to tam vyzkoušené.
-- **Demo video pro recenzenta (doporučeno):** krátké natočení iPhonu jako kamery pro iPad
-  (recenzent obvykle nemá dvě zařízení). Nahrát na YouTube jako „neveřejné“ a odkaz dát do poznámek.
+- **Poznámky pro recenzenta:** stránka `https://m1ko20.github.io/coachframe/review.html` (`docs/review.html`)
+  s videem (`docs/media/coachframe-demo.mp4`, zatím promo video, předělá se) a postupem, jak zkusit živý
+  režim bez kamery a bez druhého zařízení. Do App Review Information › Notes dát odkaz a krátce:
+  „No sign-in. Live mode can be tried with ‘Video file as camera’. Steps and a video: <odkaz>“.
 
 ### Ochrana soukromí aplikace
 - **Data Not Collected.** Vývojář nic nesbírá. Videa zůstávají v zařízení a v iCloudu uživatelů (CloudKit),
