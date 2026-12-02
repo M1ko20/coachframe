@@ -9,7 +9,8 @@ struct CoachframeApp: App {
     /// SwiftData would otherwise mirror it to CloudKit on its own. Sharing
     /// between coaches goes through `TeamStore` instead.
     private let container: ModelContainer = {
-        let schema = Schema([Match.self, Clip.self, Marker.self, Board.self, Playlist.self, SharedVideo.self])
+        let schema = Schema([Match.self, Clip.self, Marker.self, Board.self, Playlist.self, SharedVideo.self,
+                             SharedFolder.self, SharedPlaylist.self])
         let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
         do {
             return try ModelContainer(for: schema, configurations: configuration)

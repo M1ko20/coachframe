@@ -242,16 +242,51 @@ struct BoardEditor: View {
             }
             .disabled(player.isPlaying)
             if steps.steps.count == 1 {
-                Text("Add a step, move the players, then play.")
+                (board.isDraft ? Text("A sketch with one step is not saved. Add a step to keep the board.")
+                               : Text("Add a step, move the players, then play."))
                     .font(Theme.Font.caption)
                     .foregroundStyle(Theme.Palette.textSecondary)
                     .lineLimit(2)
                     .layoutPriority(-1)
             }
+            Spacer(minLength: 0)
+            speedMenu
         }
         .padding(.horizontal, Theme.Space.s)
         .frame(height: Theme.Size.barHeight)
         .background(Theme.Palette.chrome)
+    }
+
+    /// Playback speed, kept with the board. Works while it plays too.
+    private var speedMenu: some View {
+        Menu {
+            Picker(selection: Binding(get: { board.playbackSpeed }, set: { setSpeed($0) })) {
+                ForEach(BoardPlayer.speeds, id: \.self) { speed in
+                    Text(Self.speedLabel(speed)).tag(speed)
+                }
+            } label: {
+                Text("Playback speed")
+            }
+        } label: {
+            Text(Self.speedLabel(board.playbackSpeed))
+                .font(Theme.Font.timecode)
+                .foregroundStyle(Theme.Palette.textPrimary)
+                .frame(minWidth: Theme.Size.touch, minHeight: Theme.Size.touch)
+                .padding(.horizontal, Theme.Space.xs)
+                .background(Theme.Palette.control, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+        }
+        .accessibilityLabel(Text("Playback speed"))
+        .disabled(steps.steps.count < 2)
+    }
+
+    static func speedLabel(_ speed: Double) -> String {
+        speed.formatted(.number.precision(.fractionLength(0...2))) + "×"
+    }
+
+    private func setSpeed(_ speed: Double) {
+        board.playbackSpeed = speed
+        player.setSpeed(speed)
+        try? context.save()
     }
 
     private func selectStep(_ index: Int) {
@@ -282,10 +317,14 @@ struct BoardEditor: View {
             player.stop()
             return
         }
+        player.setSpeed(board.playbackSpeed)
         player.play(steps.steps)
-        let length = BoardAnimation.duration(steps: steps.steps.count)
         Task {
-            try? await Task.sleep(for: .seconds(length + 0.3))
+            // The speed can change while it plays, so watch for the end instead of timing it.
+            while player.isPlaying, !player.isFinished {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            try? await Task.sleep(for: .milliseconds(300))
             if player.isFinished { player.stop() }
         }
     }
@@ -358,13 +397,37 @@ struct BoardEditor: View {
     }
 
     private func close() {
+        if board.teamID != nil {
+            // Shared in a team: the last one to save wins.
+            let board = board
+            Task { await TeamStore.shared.push(board) }
+        }
         if recorder.isRecording {
             Task {
                 await finishRecording(share: false)
-                onClose()
+                closeAndKeepOrDiscard()
             }
         } else {
-            onClose()
+            closeAndKeepOrDiscard()
+        }
+    }
+
+    /// A new board with one step is a quick sketch: it goes away on close.
+    /// With two or more steps it stays in the library from now on.
+    private func closeAndKeepOrDiscard() {
+        onClose()
+        guard board.isDraft else { return }
+        if steps.steps.count < 2 {
+            let board = board, context = context
+            Task {
+                // After the editor has gone, so nothing on screen still shows it.
+                try? await Task.sleep(for: .milliseconds(600))
+                context.delete(board)
+                try? context.save()
+            }
+        } else {
+            board.isDraft = false
+            try? context.save()
         }
     }
 }

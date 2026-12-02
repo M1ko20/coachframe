@@ -67,23 +67,43 @@ nonisolated enum BoardAnimation {
 /// Playback state of a board, shared with the analysis recorder.
 @Observable
 final class BoardPlayer {
+    /// Speeds offered for playback.
+    static let speeds: [Double] = [0.5, 0.75, 1, 1.5, 2]
+
     private(set) var startedAt: Date?
+    /// How fast animation time runs; changing it keeps the current position.
+    private(set) var speed: Double = 1
     @ObservationIgnored private(set) var steps: [[Annotation]] = []
+    /// Animation time at `startedAt` (after a speed change).
+    @ObservationIgnored private var offset: Double = 0
 
     var isPlaying: Bool { startedAt != nil }
 
     func play(_ steps: [[Annotation]]) {
         self.steps = steps
+        offset = 0
         startedAt = .now
     }
 
     func stop() { startedAt = nil }
 
-    var elapsed: Double { startedAt.map { Date.now.timeIntervalSince($0) } ?? 0 }
+    func setSpeed(_ speed: Double, at date: Date = .now) {
+        if startedAt != nil {
+            offset = time(at: date)
+            startedAt = date
+        }
+        self.speed = speed
+    }
 
-    var isFinished: Bool { elapsed >= BoardAnimation.duration(steps: steps.count) }
+    /// Animation time (seconds at 1×) since playback started.
+    func time(at date: Date = .now) -> Double {
+        guard let startedAt else { return 0 }
+        return offset + date.timeIntervalSince(startedAt) * speed
+    }
+
+    var isFinished: Bool { time() >= BoardAnimation.duration(steps: steps.count) }
 
     func frame(at date: Date = .now) -> (annotations: [Annotation], step: Int) {
-        BoardAnimation.frame(steps, at: startedAt.map { date.timeIntervalSince($0) } ?? 0)
+        BoardAnimation.frame(steps, at: time(at: date))
     }
 }

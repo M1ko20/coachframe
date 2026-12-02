@@ -73,6 +73,7 @@ struct PlaylistList: View {
                                 newTitle = playlist.title
                                 renaming = playlist
                             } label: { Label("Rename", systemImage: "pencil") }
+                            ShareToTeamButton(item: .playlist(playlist))
                             Button(role: .destructive) {
                                 context.delete(playlist)
                                 try? context.save()

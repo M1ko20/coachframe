@@ -14,6 +14,24 @@ final class Board {
     /// All steps of an animated board, `[[Annotation]]` as JSON; nil with one step.
     var stepsData: Data?
     var layoutRaw: String = RinkLayout.full.rawValue
+    /// How fast the steps play (1 = normal).
+    var playbackSpeed: Double = 1.0
+    /// A new board still being sketched: with one step it is discarded on close;
+    /// once it has two steps it is kept like any other.
+    var isDraft: Bool = false
+    /// Set for a board shared in a team (`TeamRef.id`); such boards are not in the own library.
+    var teamID: String?
+    /// The board's record in the team zone.
+    var teamRecordName: String?
+    /// Record name of the team folder it is in; nil at the top.
+    var teamFolder: String?
+    /// `updatedAt` as last read from or written to iCloud. Later edits are not uploaded yet.
+    var teamSyncedAt: Date?
+
+    var hasUnsyncedTeamEdits: Bool {
+        guard teamID != nil, let teamSyncedAt else { return false }
+        return updatedAt.timeIntervalSince(teamSyncedAt) > 0.5
+    }
 
     init(title: String) {
         self.title = title
@@ -45,7 +63,9 @@ final class Board {
 struct BoardGrid: View {
     @Binding var open: Board?
     @Environment(\.modelContext) private var context
-    @Query(sort: \Board.updatedAt, order: .reverse) private var boards: [Board]
+    @Query(sort: \Board.updatedAt, order: .reverse) private var allBoards: [Board]
+    /// Own boards only (team boards live in the team). Filtered in code for iOS 17.
+    private var boards: [Board] { allBoards.filter { $0.teamID == nil } }
     @State private var renaming: Board?
     @State private var newTitle = ""
 
@@ -60,7 +80,7 @@ struct BoardGrid: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 240, maximum: 360), spacing: Theme.Space.l)],
                               alignment: .leading, spacing: Theme.Space.xl) {
                         ForEach(boards) { board in
-                            Button { open = board } label: { tile(board) }
+                            Button { open = board } label: { BoardTile(board: board) }
                                 .buttonStyle(.plain)
                                 .contextMenu {
                                     Button { BoardExport.shareImage(of: board) } label: {
@@ -71,6 +91,7 @@ struct BoardGrid: View {
                                         renaming = board
                                     } label: { Label("Rename", systemImage: "pencil") }
                                     Button { duplicate(board) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+                                    ShareToTeamButton(item: .board(board))
                                     Button(role: .destructive) {
                                         context.delete(board)
                                         try? context.save()
@@ -103,7 +124,30 @@ struct BoardGrid: View {
         }
     }
 
-    private func tile(_ board: Board) -> some View {
+    private func create() {
+        let board = Board(title: String(localized: "Board \(boards.count + 1)"))
+        board.isDraft = true
+        context.insert(board)
+        try? context.save()
+        open = board
+    }
+
+    private func duplicate(_ board: Board) {
+        let copy = Board(title: String(localized: "\(board.title) (copy)"))
+        copy.annotationsData = board.annotationsData
+        copy.stepsData = board.stepsData
+        copy.layoutRaw = board.layoutRaw
+        copy.playbackSpeed = board.playbackSpeed
+        context.insert(copy)
+        try? context.save()
+    }
+}
+
+/// A board in a grid: the first step on the rink, its name and last change.
+struct BoardTile: View {
+    let board: Board
+
+    var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             BoardPreview(annotations: AnnotationCoding.decode(board.annotationsData), layout: board.layout)
                 .aspectRatio(RinkRenderer.size.width / RinkRenderer.size.height, contentMode: .fit)
@@ -130,22 +174,6 @@ struct BoardGrid: View {
             }
         }
         .contentShape(Rectangle())
-    }
-
-    private func create() {
-        let board = Board(title: String(localized: "Board \(boards.count + 1)"))
-        context.insert(board)
-        try? context.save()
-        open = board
-    }
-
-    private func duplicate(_ board: Board) {
-        let copy = Board(title: String(localized: "\(board.title) (copy)"))
-        copy.annotationsData = board.annotationsData
-        copy.stepsData = board.stepsData
-        copy.layoutRaw = board.layoutRaw
-        context.insert(copy)
-        try? context.save()
     }
 }
 

@@ -50,6 +50,12 @@ struct ToolRail: View {
                     .presentationCompactAdaptation(.popover)
             }
 
+            ToolButton(systemImage: Tool.eraser.systemImage, label: Tool.eraser.label, isActive: tools.tool == .eraser) {
+                tools.tool = .eraser
+                store.selectedID = nil
+            }
+            .keyboardShortcut(Tool.eraser.shortcut, modifiers: [])
+
             if fill { Spacer(minLength: Theme.Space.s) }
 
             ToolButton(systemImage: "arrow.uturn.backward", label: "Undo") { store.undo() }
@@ -62,7 +68,7 @@ struct ToolRail: View {
                 ToolButton(systemImage: "trash", label: "Delete drawing") { store.remove(id: selected) }
                     .keyboardShortcut(.delete, modifiers: [])
             } else {
-                ToolButton(systemImage: "eraser", label: "Clear all drawings") { store.clear() }
+                ToolButton(systemImage: "xmark.bin", label: "Clear all drawings") { store.clear() }
                     .disabled(store.annotations.isEmpty)
             }
         }
@@ -73,7 +79,7 @@ struct ToolRail: View {
     /// With the select tool and a selection, the style controls edit that drawing.
     private var editedTool: Tool {
         if tools.tool == .select, let selected = store.selected { return selected.tool }
-        return tools.tool == .select ? .pen : tools.tool
+        return tools.tool == .select || tools.tool == .eraser ? .pen : tools.tool
     }
 
     private var editedStyle: AnnotationStyle {
@@ -212,6 +218,7 @@ extension Tool {
         case .text: "Text"
         case .player: "Player"
         case .spotlight: "Spotlight"
+        case .eraser: "Eraser"
         }
     }
 
@@ -226,6 +233,7 @@ extension Tool {
         case .text: "t"
         case .player: "h"
         case .spotlight: "o"
+        case .eraser: "e"
         }
     }
 }

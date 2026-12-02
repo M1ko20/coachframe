@@ -151,6 +151,8 @@ struct LiveView: View {
 
     @State private var openClip: Clip?
     @State private var makingClip = false
+    /// A pending marker the coach tapped: its clip opens once it is ready.
+    @State private var openWhenReady: UUID?
     @State private var confirmsFinish = false
     @State private var markerFlash: String?
     @State private var catalog = MarkerCatalog.shared
@@ -206,22 +208,25 @@ struct LiveView: View {
                 session.addMarker(.builtIn(.chance))
                 if let clip = await session.makeClip() { openClip = clip }
             }
+            // `-autoMarkers <seconds>`: two markers a moment apart, left on the bench list.
+            let markersDelay = UserDefaults.standard.double(forKey: "autoMarkers")
+            if markersDelay > 0 {
+                try? await Task.sleep(for: .seconds(markersDelay))
+                session.addMarker(.builtIn(.goalFor))
+                try? await Task.sleep(for: .seconds(2))
+                session.addMarker(.builtIn(.chance))
+            }
             #endif
         }
         .fullScreenCover(item: $openClip) { clip in
             AnalysisWorkspace(item: clip) { openClip = nil }
         }
         .sheet(isPresented: $editsMarkers) { MarkerTypesEditor() }
-        .confirmationDialog("Stop recording?", isPresented: $confirmsFinish, titleVisibility: .visible) {
-            Button("Stop and save", role: .destructive) {
-                Task {
-                    await session.finish()
-                    onClose()
-                }
+        .onChange(of: session.markerClips.count) {
+            if let id = openWhenReady, let clip = session.markerClips[id] {
+                openWhenReady = nil
+                openClip = clip
             }
-            Button("Keep recording", role: .cancel) {}
-        } message: {
-            Text("The match and all clips are saved in the library.")
         }
     }
 
@@ -234,6 +239,13 @@ struct LiveView: View {
             }
             .buttonStyle(PrimaryButtonStyle(tint: Theme.Palette.control, foreground: Theme.Palette.textPrimary))
             .disabled(session.state == .finishing)
+            // Anchored to the button, so on iPad the popover points at it.
+            .confirmationDialog("Stop recording?", isPresented: $confirmsFinish, titleVisibility: .visible) {
+                Button("Stop and save", role: .destructive) { stop() }
+                Button("Keep recording", role: .cancel) {}
+            } message: {
+                Text("The match and all clips are saved in the library.")
+            }
 
             Text(session.match.title)
                 .font(Theme.Font.label)
@@ -248,6 +260,13 @@ struct LiveView: View {
         .frame(height: Theme.Size.barHeight)
         .background(Theme.Palette.chrome)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.Palette.separator).frame(height: 1) }
+    }
+
+    /// Closes the bench right away; the last fragment is written in the background.
+    private func stop() {
+        let session = session
+        Task { await session.finish() }
+        onClose()
     }
 
     @ViewBuilder
@@ -326,7 +345,7 @@ struct LiveView: View {
                 }
             }
             if showsClips {
-                Text("Clips")
+                Text("Clips and markers")
                     .font(Theme.Font.caption)
                     .foregroundStyle(Theme.Palette.textSecondary)
                     .padding(.top, Theme.Space.s)
@@ -408,33 +427,98 @@ struct LiveView: View {
         .buttonStyle(.plain)
     }
 
+    /// Clips and markers of this match, newest first. A marker turns into a clip with a tap.
     private var clipList: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                if session.clips.isEmpty {
-                    Text("No clips yet.")
+                if session.clips.isEmpty && session.markers.isEmpty {
+                    Text("No clips or markers yet.")
                         .font(Theme.Font.caption)
                         .foregroundStyle(Theme.Palette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                ForEach(session.clips) { clip in
-                    Button { openClip = clip } label: {
-                        HStack {
-                            Image(systemName: "play.fill").font(.system(size: 12))
-                            Text(clip.title).font(Theme.Font.body)
-                            Spacer()
-                            Text(FrameMath.timecode(clip.duration))
-                                .font(Theme.Font.timecodeSmall)
-                                .foregroundStyle(Theme.Palette.textSecondary)
-                        }
-                        .foregroundStyle(Theme.Palette.textPrimary)
-                        .frame(minHeight: Theme.Size.touch)
-                        .contentShape(Rectangle())
+                ForEach(entries) { entry in
+                    switch entry {
+                    case .clip(let clip, let marker): clipRow(clip, marker: marker)
+                    case .marker(let marker): pendingMarkerRow(marker)
                     }
-                    .buttonStyle(.plain)
                     Rectangle().fill(Theme.Palette.separator).frame(height: 1)
                 }
             }
+        }
+    }
+
+    /// One row per clip; a marker shows as its clip once that exists (a few seconds later).
+    private var entries: [LiveEntry] {
+        let pending = session.markers.filter { session.markerClips[$0.id] == nil }.map(LiveEntry.marker)
+        let clips = session.clips.map { LiveEntry.clip($0, marker: session.marker(of: $0)) }
+        return (clips + pending).sorted { $0.time > $1.time }
+    }
+
+    private func clipRow(_ clip: Clip, marker: Marker?) -> some View {
+        let type = marker.flatMap { catalog.type(id: $0.kindRaw) }
+        return Button { openClip = clip } label: {
+            HStack(spacing: Theme.Space.s) {
+                Image(systemName: marker == nil ? "play.fill" : (type?.symbol ?? "flag"))
+                    .font(.system(size: marker == nil ? 12 : 15))
+                    .frame(width: 20)
+                Text(clip.title).font(Theme.Font.body).lineLimit(1)
+                Spacer()
+                Text(FrameMath.timecode(clip.duration))
+                    .font(Theme.Font.timecodeSmall)
+                    .foregroundStyle(Theme.Palette.textSecondary)
+            }
+            .foregroundStyle(Theme.Palette.textPrimary)
+            .frame(minHeight: Theme.Size.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) { session.delete(clip) } label: {
+                marker == nil ? Label("Delete", systemImage: "trash") : Label("Delete marker and clip", systemImage: "trash")
+            }
+        }
+    }
+
+    /// A marker whose clip is still being written (its end is a few seconds after the tap).
+    private func pendingMarkerRow(_ marker: Marker) -> some View {
+        let type = catalog.type(id: marker.kindRaw)
+        return Button { openWhenReady = marker.id } label: {
+            HStack(spacing: Theme.Space.s) {
+                Image(systemName: type?.symbol ?? "flag").font(.system(size: 15)).frame(width: 20)
+                Text(verbatim: "\(type?.name ?? marker.name ?? "") \(FrameMath.timecode(marker.time))")
+                    .font(Theme.Font.body).lineLimit(1)
+                Spacer()
+                ProgressView().controlSize(.small)
+            }
+            .foregroundStyle(Theme.Palette.textPrimary)
+            .frame(minHeight: Theme.Size.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Opens the clip as soon as it is ready"))
+    }
+}
+
+/// A row in the bench list.
+private enum LiveEntry: Identifiable {
+    /// A clip, with the marker it was made for.
+    case clip(Clip, marker: Marker?)
+    /// A marker whose clip is not ready yet.
+    case marker(Marker)
+
+    var id: UUID {
+        switch self {
+        case .clip(let clip, _): clip.id
+        case .marker(let marker): marker.id
+        }
+    }
+
+    /// Recording time it belongs to, for ordering.
+    var time: Double {
+        switch self {
+        case .clip(let clip, let marker): marker?.time ?? clip.end
+        case .marker(let marker): marker.time
         }
     }
 }

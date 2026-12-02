@@ -63,3 +63,24 @@ struct MarkerCatalogTests {
         #expect(merged.first?.name == "X")
     }
 }
+
+struct TeamFolderTests {
+    @Test func descendantsFollowEveryLevel() {
+        // a ⊃ b ⊃ c, a ⊃ d; e is elsewhere.
+        let parents: [String: String?] = ["a": nil, "b": "a", "c": "b", "d": "a", "e": nil]
+        #expect(TeamStore.descendants(of: "a", parents: parents) == ["b", "c", "d"])
+        #expect(TeamStore.descendants(of: "b", parents: parents) == ["c"])
+        #expect(TeamStore.descendants(of: "e", parents: parents).isEmpty)
+    }
+
+    @Test func markersTravelWithTheirTimeInTheClip() {
+        let goal = Marker(match: nil, time: 12, type: MarkerType(id: MarkerKind.goalFor.rawValue, symbol: "plus.circle"))
+        let early = Marker(match: nil, time: 2, type: MarkerType(id: MarkerKind.chance.rawValue, symbol: "scope"))
+        let whole = TeamMarker.from([goal, early], window: nil)
+        #expect(whole.map(\.time) == [2, 12])
+        let clip = TeamMarker.from([goal, early], window: 10...20)
+        #expect(clip.map(\.time) == [2])
+        #expect(clip.first?.kind == MarkerKind.goalFor.rawValue)
+        #expect(TeamMarker.decode(TeamMarker.encode(clip)) == clip)
+    }
+}

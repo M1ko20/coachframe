@@ -22,6 +22,10 @@ final class LiveSession: Identifiable {
     /// Recording time of the live picture, for the clock in the top bar.
     private(set) var elapsed: Double = 0
     private(set) var clips: [Clip] = []
+    /// Markers added on the bench, newest first.
+    private(set) var markers: [Marker] = []
+    /// The clip made for each marker (by marker id), once its end is on disk.
+    private(set) var markerClips: [UUID: Clip] = [:]
     private(set) var lastMarker: (type: MarkerType, time: Double)?
     private(set) var thermalState: ProcessInfo.ThermalState = .nominal
     private(set) var freeSpaceBytes: Int64?
@@ -47,6 +51,8 @@ final class LiveSession: Identifiable {
     static let stallTimeout = 3.0
     /// How often the database is saved while recording.
     static let saveInterval = 10.0
+    /// A clip made from a marker runs this long past it (the end of the action).
+    static let markerClipAfter = 4.0
 
     init(source: any VideoSource, title: String, context: ModelContext) {
         self.source = source
@@ -81,11 +87,16 @@ final class LiveSession: Identifiable {
                     frameClock.tick()
                 }
             }
-            state = .recording
         } catch {
-            state = .failed(error.localizedDescription)
+            if state == .starting { state = .failed(error.localizedDescription) }
             return
         }
+        // Stopped while still connecting (a phone that never answered): leave it stopped.
+        guard state == .starting else {
+            source.stop()
+            return
+        }
+        state = .recording
         UIApplication.shared.isIdleTimerDisabled = true
         UIDevice.current.isBatteryMonitoringEnabled = true
         statusTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -96,7 +107,7 @@ final class LiveSession: Identifiable {
 
     /// Stops recording and finalizes the match. Clips stay valid.
     func finish() async {
-        guard state == .recording || state == .starting else { return }
+        guard state != .finishing, state != .finished else { return }
         state = .finishing
         statusTimer?.invalidate()
         source.stop()
@@ -119,14 +130,45 @@ final class LiveSession: Identifiable {
     /// A clip of the last `clipLength` seconds, ending now. Waits (briefly) for
     /// the fragment that contains "now" to reach the disk.
     func makeClip() async -> Clip? {
-        let length = clipLength.seconds
         let now = currentRecordingTime ?? flushedDuration
-        if now > flushedDuration + 0.05 {
-            await waitForFlush(upTo: now, timeout: 2.0)
+        return await makeClip(endingAt: now, timeout: 2.0) { String(localized: "Clip \(FrameMath.timecode($0))") }
+    }
+
+    /// A clip of `clipLength` seconds around a marker: it ends a few seconds after it.
+    private func makeClip(from marker: Marker) async -> Clip? {
+        let name = MarkerCatalog.shared.type(id: marker.kindRaw)?.name ?? marker.name ?? ""
+        let time = FrameMath.timecode(marker.time)
+        return await makeClip(endingAt: marker.time + Self.markerClipAfter, timeout: Self.markerClipAfter + 2) { _ in
+            name.isEmpty ? String(localized: "Clip \(time)") : "\(name) \(time)"
         }
-        guard let window = writer.segmentIndex.clipWindow(length: length, endingAt: now) else { return nil }
+    }
+
+    /// The marker whose clip this is, if any.
+    func marker(of clip: Clip) -> Marker? {
+        markers.first { markerClips[$0.id]?.id == clip.id }
+    }
+
+    /// Deletes a clip; a marker's clip goes with its marker (a mistaken tap).
+    func delete(_ clip: Clip) {
+        if let marker = marker(of: clip) {
+            markers.removeAll { $0.id == marker.id }
+            markerClips[marker.id] = nil
+            context.delete(marker)
+        }
+        clips.removeAll { $0.id == clip.id }
+        MediaStore.remove(clip.thumbnailPath)
+        context.delete(clip)
+        try? context.save()
+    }
+
+    private func makeClip(endingAt end: Double, timeout: Double, title: (Double) -> String) async -> Clip? {
+        let length = clipLength.seconds
+        if end > flushedDuration + 0.05, state == .recording {
+            await waitForFlush(upTo: end, timeout: timeout)
+        }
+        guard let window = writer.segmentIndex.clipWindow(length: length, endingAt: end) else { return nil }
         let clip = Clip(
-            title: String(localized: "Clip \(FrameMath.timecode(window.upperBound))"),
+            title: title(window.upperBound),
             match: match,
             videoPath: nil,
             start: window.lowerBound,
@@ -145,7 +187,14 @@ final class LiveSession: Identifiable {
         let marker = Marker(match: match, time: time, type: type)
         context.insert(marker)
         try? context.save()
+        markers.insert(marker, at: 0)
         lastMarker = (type, time)
+        // Every marker gets its clip on its own, a few seconds later (the end of the action).
+        Task {
+            if let clip = await makeClip(from: marker), markers.contains(where: { $0.id == marker.id }) {
+                markerClips[marker.id] = clip
+            }
+        }
     }
 
     /// Recording time of the live picture right now.

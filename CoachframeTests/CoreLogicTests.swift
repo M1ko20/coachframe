@@ -98,6 +98,33 @@ struct AnnotationStoreTests {
         #expect(store.annotations.count == 1)
     }
 
+    @Test func eraserStrokeRemovesTouchedDrawingsAsOneStep() {
+        let store = AnnotationStore()
+        let tools = ToolState()
+        let interaction = AnnotationInteraction(store: store, tools: tools)
+        let space = VideoSpace(size: CGSize(width: 1000, height: 1000))
+        let left = Annotation(shape: .line(CGPoint(x: 0.1, y: 0.1), CGPoint(x: 0.1, y: 0.9)),
+                              style: Tool.defaultStyle(for: .line), anchorTime: 0)
+        let right = Annotation(shape: .line(CGPoint(x: 0.9, y: 0.1), CGPoint(x: 0.9, y: 0.9)),
+                               style: Tool.defaultStyle(for: .line), anchorTime: 0)
+        let kept = Annotation(shape: .line(CGPoint(x: 0.5, y: 0.8), CGPoint(x: 0.5, y: 0.9)),
+                              style: Tool.defaultStyle(for: .line), anchorTime: 0)
+        store.add(left)
+        store.add(right)
+        store.add(kept)
+
+        tools.tool = .eraser
+        interaction.begin(at: CGPoint(x: 100, y: 300), space: space)
+        // Hidden while the stroke goes on, still in the store.
+        #expect(interaction.visibleAnnotations.count == 2)
+        #expect(store.annotations.count == 3)
+        interaction.update(to: CGPoint(x: 500, y: 300), space: space)
+        interaction.end(at: CGPoint(x: 900, y: 300), space: space)
+        #expect(store.annotations.map(\.id) == [kept.id])
+        store.undo()
+        #expect(store.annotations.count == 3)
+    }
+
     @Test func notifiesEveryChange() {
         let store = AnnotationStore()
         var calls = 0

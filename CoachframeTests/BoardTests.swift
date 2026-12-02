@@ -88,3 +88,17 @@ struct PlaylistTests {
         #expect(playlist.clips(from: [a, c]).map(\.title) == ["A", "C"])
     }
 }
+
+struct BoardPlayerSpeedTests {
+    @Test func speedChangeKeepsThePosition() {
+        let player = BoardPlayer()
+        player.play([[], []])
+        let start = player.startedAt!
+        #expect(abs(player.time(at: start.addingTimeInterval(1)) - 1) < 1e-6)
+        player.setSpeed(2, at: start.addingTimeInterval(1))
+        // One second at 1×, then one second at 2×.
+        #expect(abs(player.time(at: start.addingTimeInterval(2)) - 3) < 1e-6)
+        player.setSpeed(0.5, at: start.addingTimeInterval(2))
+        #expect(abs(player.time(at: start.addingTimeInterval(4)) - 4) < 1e-6)
+    }
+}

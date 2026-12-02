@@ -237,6 +237,8 @@ nonisolated final class PeerVideoSource: NSObject, VideoSource, MCSessionDelegat
             handler = nil
         }
         session.disconnect()
+        // Stopped before the phone answered: don't keep the live screen waiting.
+        finishConnecting(with: CancellationError())
         Task { @MainActor in
             browser.onFound = nil
             browser.stop()

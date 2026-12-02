@@ -41,28 +41,48 @@ final class TeamStore {
     /// Ids of videos currently downloading, with progress 0–1.
     private(set) var downloads: [String: Double] = [:]
     var lastError: String?
+    /// Something from the library waiting for the coach to pick a team folder.
+    var pendingShare: ShareItem?
+    @ObservationIgnored private var lastSync: [String: Date] = [:]
 
     @ObservationIgnored private var _container: CKContainer?
     /// Created on first use, so the app runs (without teams) even where iCloud is not set up.
-    private var container: CKContainer {
+    var container: CKContainer {
         if let _container { return _container }
         let made = CKContainer(identifier: CloudConfig.containerID)
         _container = made
         return made
     }
 
-    private func database(for ref: TeamRef) -> CKDatabase {
+    func database(for ref: TeamRef) -> CKDatabase {
         ref.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
     }
 
     // MARK: Teams
 
+    #if DEBUG
+    /// `-demoTeam`: a team that lives only on this device.
+    func debugInstall(_ team: Team) {
+        availability = .available
+        teams = [team]
+        debugOnly = true
+    }
+    @ObservationIgnored private var debugOnly = false
+    #endif
+
     func refresh() async {
+        #if DEBUG
+        if debugOnly { return }
+        #endif
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         do {
-            switch try await container.accountStatus() {
+            let status = try await container.accountStatus()
+            #if DEBUG
+            if debugOnly { return }
+            #endif
+            switch status {
             case .available: availability = .available
             case .noAccount: availability = .noAccount; return
             case .restricted: availability = .restricted; return
@@ -73,7 +93,15 @@ final class TeamStore {
                 .filter { $0.zoneID.zoneName.hasPrefix(CloudConfig.teamZonePrefix) }
             for zone in own {
                 let ref = TeamRef(zoneName: zone.zoneID.zoneName, ownerName: zone.zoneID.ownerName, isOwner: true)
-                found.append(Team(ref: ref, name: await teamName(ref) ?? String(localized: "Team")))
+                switch await teamRecordName(ref) {
+                case .name(let name):
+                    found.append(Team(ref: ref, name: name))
+                case .missing:
+                    // Left over from a team that failed to be created: no name, no share. Remove it.
+                    _ = try? await container.privateCloudDatabase.modifyRecordZones(saving: [], deleting: [zone.zoneID])
+                case .unknown:
+                    found.append(Team(ref: ref, name: String(localized: "Team")))
+                }
             }
             let joined = try await container.sharedCloudDatabase.allRecordZones()
             for zone in joined {
@@ -83,6 +111,20 @@ final class TeamStore {
             teams = found.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             report(error)
+        }
+    }
+
+    private enum TeamRecordLookup { case name(String), missing, unknown }
+
+    private func teamRecordName(_ ref: TeamRef) async -> TeamRecordLookup {
+        let id = CKRecord.ID(recordName: CloudConfig.teamRecordName, zoneID: ref.zoneID)
+        do {
+            let record = try await database(for: ref).record(for: id)
+            return .name(record["name"] as? String ?? String(localized: "Team"))
+        } catch let error as CKError where error.code == .unknownItem {
+            return .missing
+        } catch {
+            return .unknown
         }
     }
 
@@ -102,8 +144,14 @@ final class TeamStore {
         let share = CKShare(recordZoneID: zone.zoneID)
         share[CKShare.SystemFieldKey.title] = name
         share.publicPermission = .none
-        let (results, _) = try await db.modifyRecords(saving: [teamRecord, share], deleting: [])
-        for result in results.values { _ = try result.get() }
+        do {
+            let (results, _) = try await db.modifyRecords(saving: [teamRecord, share], deleting: [])
+            for result in results.values { _ = try result.get() }
+        } catch {
+            // Don't leave a nameless half-made team behind.
+            _ = try? await db.modifyRecordZones(saving: [], deleting: [zone.zoneID])
+            throw error
+        }
 
         let team = Team(ref: TeamRef(zoneName: zone.zoneID.zoneName, ownerName: zone.zoneID.ownerName, isOwner: true),
                         name: name)
@@ -112,12 +160,19 @@ final class TeamStore {
         return team
     }
 
+    /// The team's share, for inviting coaches. The owner gets a new one if it is missing.
     func share(for team: Team) async throws -> CKShare {
         let id = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: team.ref.zoneID)
-        guard let share = try await database(for: team.ref).record(for: id) as? CKShare else {
-            throw CKError(.unknownItem)
+        do {
+            if let share = try await database(for: team.ref).record(for: id) as? CKShare { return share }
+        } catch let error as CKError where error.code == .unknownItem && team.ref.isOwner {
+            let share = CKShare(recordZoneID: team.ref.zoneID)
+            share[CKShare.SystemFieldKey.title] = team.name
+            share.publicPermission = .none
+            let saved = try await container.privateCloudDatabase.save(share)
+            if let share = saved as? CKShare { return share }
         }
-        return share
+        throw TeamError.noShare
     }
 
     /// The owner deletes the team for everyone; a member only leaves it.
@@ -130,9 +185,7 @@ final class TeamStore {
                 _ = try await container.sharedCloudDatabase.deleteRecord(withID: shareID)
             }
             teams.removeAll { $0.id == team.id }
-            let teamID = team.id
-            let local = (try? context.fetch(FetchDescriptor<SharedVideo>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
-            for video in local { deleteLocal(video, context: context) }
+            removeLocalMirror(of: team.id, keeping: nil, context: context)
             try? context.save()
         } catch {
             report(error)
@@ -149,11 +202,14 @@ final class TeamStore {
         }
     }
 
-    // MARK: Videos
+    // MARK: Sync
 
-    /// Mirrors the team's videos into SwiftData (metadata, poster, drawings).
-    /// Video files are not downloaded here.
-    func syncVideos(of team: Team, context: ModelContext) async {
+    /// Mirrors everything in the team into SwiftData: folders, videos (metadata,
+    /// poster, drawings, markers), boards and playlists. Video files are not downloaded here.
+    func sync(_ team: Team, context: ModelContext) async {
+        #if DEBUG
+        if team.ref.ownerName == Self.demoOwner { return }
+        #endif
         let db = database(for: team.ref)
         let names = await participantNames(team)
         do {
@@ -162,29 +218,52 @@ final class TeamStore {
             repeat {
                 let changes = try await db.recordZoneChanges(
                     inZoneWith: team.ref.zoneID, since: token,
-                    desiredKeys: ["title", "kind", "duration", "recordedAt", "annotations", "thumbnail"],
+                    desiredKeys: ["title", "kind", "duration", "recordedAt", "annotations", "thumbnail",
+                                  CloudConfig.folderField, "markers", "name", "parent", "steps", "layout", "speed", "items"],
                     resultsLimit: nil
                 )
                 for (id, result) in changes.modificationResultsByID {
-                    guard let record = try? result.get().record,
-                          record.recordType == CloudConfig.RecordType.video else { continue }
+                    guard let record = try? result.get().record else { continue }
+                    switch record.recordType {
+                    case CloudConfig.RecordType.video: upsertVideo(record, team: team, names: names, context: context)
+                    case CloudConfig.RecordType.folder: upsertFolder(record, team: team, context: context)
+                    case CloudConfig.RecordType.board: upsertBoard(record, team: team, context: context)
+                    case CloudConfig.RecordType.playlist: upsertPlaylist(record, team: team, context: context)
+                    default: continue
+                    }
                     seen.insert(id.recordName)
-                    upsert(record, team: team, names: names, context: context)
                 }
                 token = changes.changeToken
                 if !changes.moreComing { break }
             } while true
-
-            let teamID = team.id
-            let local = (try? context.fetch(FetchDescriptor<SharedVideo>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
-            for video in local where !seen.contains(video.recordName) { deleteLocal(video, context: context) }
+            removeLocalMirror(of: team.id, keeping: seen, context: context)
             try? context.save()
+            lastSync[team.id] = .now
         } catch {
             report(error)
         }
     }
 
-    private func upsert(_ record: CKRecord, team: Team, names: [String: String], context: ModelContext) {
+    /// Syncs unless it happened in the last half minute (opening folders one after another).
+    func syncIfStale(_ team: Team, context: ModelContext) async {
+        if let last = lastSync[team.id], Date.now.timeIntervalSince(last) < 30 { return }
+        await sync(team, context: context)
+    }
+
+    /// Deletes local copies of team records; with `keeping`, only those not in it.
+    private func removeLocalMirror(of teamID: String, keeping: Set<String>?, context: ModelContext) {
+        func gone(_ recordName: String?) -> Bool { keeping.map { !$0.contains(recordName ?? "") } ?? true }
+        for video in (try? context.fetch(FetchDescriptor<SharedVideo>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
+            where gone(video.recordName) { deleteLocal(video, context: context) }
+        for folder in (try? context.fetch(FetchDescriptor<SharedFolder>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
+            where gone(folder.recordName) { context.delete(folder) }
+        for playlist in (try? context.fetch(FetchDescriptor<SharedPlaylist>(predicate: #Predicate { $0.teamID == teamID }))) ?? []
+            where gone(playlist.recordName) { context.delete(playlist) }
+        for board in ((try? context.fetch(FetchDescriptor<Board>())) ?? []).filter { $0.teamID == teamID }
+            where gone(board.teamRecordName) { context.delete(board) }
+    }
+
+    private func upsertVideo(_ record: CKRecord, team: Team, names: [String: String], context: ModelContext) {
         let key = "\(team.id)/\(record.recordID.recordName)"
         let video = (try? context.fetch(FetchDescriptor<SharedVideo>(predicate: #Predicate { $0.key == key })).first)
             ?? {
@@ -197,6 +276,8 @@ final class TeamStore {
         video.duration = record["duration"] as? Double ?? 0
         video.recordedAt = record["recordedAt"] as? Date ?? record.creationDate ?? .now
         video.sharedAt = record.creationDate ?? .now
+        video.folder = record[CloudConfig.folderField] as? String
+        video.markersData = (record["markers"] as? String)?.data(using: .utf8)
         let creator = record.creatorUserRecordID?.recordName ?? ""
         video.sharedBy = creator == CKCurrentUserDefaultName ? String(localized: "You") : (names[creator] ?? "")
 
@@ -212,6 +293,59 @@ final class TeamStore {
             try? FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             if (try? FileManager.default.copyItem(at: file, to: destination)) != nil { video.thumbnailPath = relative }
         }
+    }
+
+    private func upsertFolder(_ record: CKRecord, team: Team, context: ModelContext) {
+        let key = "\(team.id)/\(record.recordID.recordName)"
+        let folder = (try? context.fetch(FetchDescriptor<SharedFolder>(predicate: #Predicate { $0.key == key })).first)
+            ?? {
+                let made = SharedFolder(teamID: team.id, recordName: record.recordID.recordName)
+                context.insert(made)
+                return made
+            }()
+        folder.name = record["name"] as? String ?? ""
+        folder.parent = record["parent"] as? String
+    }
+
+    private func upsertPlaylist(_ record: CKRecord, team: Team, context: ModelContext) {
+        let key = "\(team.id)/\(record.recordID.recordName)"
+        let playlist = (try? context.fetch(FetchDescriptor<SharedPlaylist>(predicate: #Predicate { $0.key == key })).first)
+            ?? {
+                let made = SharedPlaylist(teamID: team.id, recordName: record.recordID.recordName)
+                context.insert(made)
+                return made
+            }()
+        playlist.title = record["title"] as? String ?? ""
+        playlist.folder = record[CloudConfig.folderField] as? String
+        playlist.itemsData = (record["items"] as? String)?.data(using: .utf8)
+        playlist.sharedAt = record.creationDate ?? .now
+    }
+
+    /// Last write wins: the team's version replaces the local one unless this
+    /// device has edits it has not uploaded yet.
+    private func upsertBoard(_ record: CKRecord, team: Team, context: ModelContext) {
+        let teamID = team.id
+        let name: String? = record.recordID.recordName
+        let board = ((try? context.fetch(FetchDescriptor<Board>())) ?? [])
+            .first { $0.teamID == teamID && $0.teamRecordName == name } ?? {
+            let made = Board(title: "")
+            made.teamID = team.id
+            made.teamRecordName = record.recordID.recordName
+            context.insert(made)
+            return made
+        }()
+        board.teamFolder = record[CloudConfig.folderField] as? String
+        guard !board.hasUnsyncedTeamEdits else { return }
+        board.title = record["title"] as? String ?? ""
+        if let json = record["steps"] as? String, let data = json.data(using: .utf8),
+           let steps = try? JSONDecoder().decode([[Annotation]].self, from: data) {
+            board.steps = steps
+        }
+        board.layoutRaw = record["layout"] as? String ?? RinkLayout.full.rawValue
+        board.playbackSpeed = record["speed"] as? Double ?? 1
+        let modified = record.modificationDate ?? .now
+        board.updatedAt = modified
+        board.teamSyncedAt = modified
     }
 
     private func participantNames(_ team: Team) async -> [String: String] {
@@ -297,12 +431,16 @@ final class TeamStore {
         var recordedAt: Date
         var annotationsData: Data?
         var thumbnailURL: URL?
+        var markers: [TeamMarker] = []
     }
 
-    func upload(_ source: UploadSource, to team: Team) {
+    /// Uploads one video into a folder of the team (nil: the top), showing progress.
+    /// Returns the new record's name, or nil if it failed (the banner says why).
+    @discardableResult
+    func upload(_ source: UploadSource, to team: Team, folder: String? = nil) async -> String? {
         let upload = Upload(title: source.title, teamName: team.name)
         uploads.append(upload)
-        Task { await run(upload.id, source: source, team: team) }
+        return await run(upload.id, source: source, team: team, folder: folder)
     }
 
     func dismissUpload(_ id: UUID) {
@@ -314,7 +452,7 @@ final class TeamStore {
         change(&uploads[index])
     }
 
-    private func run(_ id: UUID, source: UploadSource, team: Team) async {
+    private func run(_ id: UUID, source: UploadSource, team: Team, folder: String?) async -> String? {
         var temporary: URL?
         defer { if let temporary { try? FileManager.default.removeItem(at: temporary) } }
         do {
@@ -330,6 +468,8 @@ final class TeamStore {
             record["duration"] = source.duration
             record["recordedAt"] = source.recordedAt
             record["annotations"] = source.annotationsData.flatMap { String(data: $0, encoding: .utf8) }
+            record[CloudConfig.folderField] = folder
+            if let markers = TeamMarker.encode(source.markers) { record["markers"] = String(data: markers, encoding: .utf8) }
             record["video"] = CKAsset(fileURL: file)
             if let thumbnailURL = source.thumbnailURL { record["thumbnail"] = CKAsset(fileURL: thumbnailURL) }
 
@@ -337,10 +477,14 @@ final class TeamStore {
                 Task { @MainActor in self?.setUpload(id) { $0.progress = progress } }
             }
             setUpload(id) { $0.progress = 1 }
-            try? await Task.sleep(for: .seconds(2))
-            dismissUpload(id)
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                dismissUpload(id)
+            }
+            return record.recordID.recordName
         } catch {
             setUpload(id) { $0.error = Self.message(for: error) }
+            return nil
         }
     }
 
@@ -383,12 +527,22 @@ final class TeamStore {
 
     // MARK: Errors
 
-    private func report(_ error: Error) {
+    func report(_ error: Error) {
         lastError = Self.message(for: error)
     }
 
+    enum TeamError: LocalizedError {
+        case noShare
+        var errorDescription: String? {
+            String(localized: "Only the coach who created the team can invite others.")
+        }
+    }
+
+    /// A sentence for the coach instead of CloudKit's technical text.
     static func message(for error: Error) -> String {
-        guard let ck = error as? CKError else { return error.localizedDescription }
+        guard var ck = error as? CKError else { return error.localizedDescription }
+        // A batch failure: explain the first real error inside it.
+        if ck.code == .partialFailure, let inner = ck.partialErrorsByItemID?.values.first as? CKError { ck = inner }
         switch ck.code {
         case .networkUnavailable, .networkFailure:
             return String(localized: "No internet connection. Try again when you are online.")
@@ -400,8 +554,16 @@ final class TeamStore {
             return String(localized: "You do not have permission to change this team.")
         case .limitExceeded, .assetFileModified:
             return String(localized: "The video is too large to share. Share a shorter clip.")
+        case .unknownItem, .zoneNotFound, .userDeletedZone:
+            return String(localized: "This team no longer exists in iCloud. Pull down the sidebar to refresh, or create a new team.")
+        case .serviceUnavailable, .requestRateLimited, .zoneBusy, .serverResponseLost:
+            return String(localized: "iCloud is busy right now. Try again in a moment.")
+        case .participantMayNeedVerification, .alreadyShared, .tooManyParticipants:
+            return String(localized: "The invitation could not be prepared. Try again in a moment.")
+        case .managedAccountRestricted:
+            return String(localized: "This Apple Account cannot use iCloud sharing.")
         default:
-            return ck.localizedDescription
+            return String(localized: "iCloud could not complete the request. Check that you are signed in to iCloud and try again.")
         }
     }
 }
@@ -415,12 +577,14 @@ extension TeamStore.UploadSource {
         case let match as Match:
             self.init(title: match.title, kind: .match, fileURL: url, window: nil, duration: match.duration,
                       recordedAt: match.date, annotationsData: match.annotationsData,
-                      thumbnailURL: match.thumbnailPath.map(MediaStore.url(for:)))
+                      thumbnailURL: match.thumbnailPath.map(MediaStore.url(for:)),
+                      markers: TeamMarker.from(match.markers, window: nil))
         case let clip as Clip:
             self.init(title: ExportCenter.exportTitle(for: clip), kind: clip.kind == .analysis ? .analysis : .clip,
                       fileURL: url, window: clip.playWindow, duration: clip.duration,
                       recordedAt: clip.match?.date ?? clip.createdAt, annotationsData: clip.annotationsData,
-                      thumbnailURL: (clip.thumbnailPath ?? clip.match?.thumbnailPath).map(MediaStore.url(for:)))
+                      thumbnailURL: (clip.thumbnailPath ?? clip.match?.thumbnailPath).map(MediaStore.url(for:)),
+                      markers: clip.videoPath == nil ? TeamMarker.from(clip.match?.markers ?? [], window: clip.playWindow) : [])
         default:
             return nil
         }

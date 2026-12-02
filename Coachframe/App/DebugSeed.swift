@@ -14,6 +14,7 @@ import SwiftUI
 /// - `-openBoard YES` opens a tactics board with sample drawings
 /// - Promo: `-landscape YES`, `-seekTo <s>`, `-demoDraw YES` (draws stroke by stroke),
 ///   `-demoSpotlight x,y` (tracks the player there), `-autoPlay YES`
+/// - `-demoTeam YES` shows a local demo team with folders, a video, a board and a playlist (no iCloud)
 /// - `-openClip YES` opens a clip of the newest match (makes one if needed); `-startTrim YES` starts trimming it
 enum DebugSeed {
     static func run(context: ModelContext, open: (OpenItem) -> Void, openBoard: (Board) -> Void,
@@ -33,8 +34,13 @@ enum DebugSeed {
             }
             return
         }
+        if defaults("demoTeam") {
+            // A team that exists only on this device, to look at the team screens without iCloud.
+            if let team = TeamStore.shared.debugDemoTeam(context: context) { select(.team(team.id)) }
+            return
+        }
         if defaults("openBoard") {
-            let board = (try? context.fetch(FetchDescriptor<Board>()))?.first ?? {
+            let board = (try? context.fetch(FetchDescriptor<Board>()))?.first(where: { $0.teamID == nil }) ?? {
                 let board = Board(title: "Power play 5 on 4")
                 board.steps = demoBoardSteps
                 context.insert(board)
@@ -101,6 +107,8 @@ enum DebugSeed {
                 return
             }
         }
+        // `-showClips YES`: open the Clips section (folders).
+        if defaults.bool(forKey: "showClips") { select(.clips) }
         if defaults.bool(forKey: "openFirst") {
             var descriptor = FetchDescriptor<Match>(sortBy: [SortDescriptor(\.date, order: .reverse)])
             descriptor.fetchLimit = 1

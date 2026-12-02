@@ -116,6 +116,31 @@ struct SegmentWriterTests {
     }
 }
 
+/// Sharing a clip of a live match: its window is written to its own MP4 without re-encoding.
+struct LiveClipShareTests {
+    @Test func clipOfLiveRecordingExportsForSharing() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "share-test-\(UUID().uuidString).mp4")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let writer = SegmentWriter(fileURL: url)
+        writer.prepare(expectsAudio: false)
+        let start = CMTime(seconds: 500, preferredTimescale: 600)
+        for i in 0..<180 {
+            let time = CMTimeAdd(start, CMTime(value: CMTimeValue(i), timescale: 30))
+            if let frame = SegmentWriterTests.frame(at: time, index: i) { writer.append(frame, kind: .video) }
+            try await Task.sleep(for: .milliseconds(4))
+        }
+        for _ in 0..<50 where writer.flushedDuration < 4 {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        // Still recording, like a clip shared from the bench.
+        let output = try await TeamStore.export(url, window: 1...4)
+        defer { try? FileManager.default.removeItem(at: output) }
+        let duration = try await AVURLAsset(url: output).load(.duration).seconds
+        #expect(abs(duration - 3) < 1.1)
+        await writer.finish()
+    }
+}
+
 /// A match whose recording was cut off (app killed) is repaired at launch.
 struct LiveRecoveryTests {
     @Test func repairsUnfinishedRecording() async throws {

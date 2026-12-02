@@ -25,6 +25,8 @@ final class AnnotationInteraction {
     @ObservationIgnored private var gestureStart: CGPoint?
     @ObservationIgnored private var freehand: [CGPoint] = []
     @ObservationIgnored private var moving: Annotation?
+    /// Drawings the eraser has touched in this stroke; hidden now, removed when it ends.
+    private var erased: Set<UUID> = []
 
     struct TextPrompt: Identifiable {
         let id = UUID()
@@ -41,6 +43,7 @@ final class AnnotationInteraction {
     /// What is on screen right now, including the drawing in progress.
     var visibleAnnotations: [Annotation] {
         var shown = store.annotations
+        if !erased.isEmpty { shown.removeAll { erased.contains($0.id) } }
         if let draft {
             if let index = shown.firstIndex(where: { $0.id == draft.id }) {
                 shown[index] = draft
@@ -69,6 +72,8 @@ final class AnnotationInteraction {
             }
             store.selectedID = hit?.id
             moving = hit
+        case .eraser:
+            erase(at: point, space: space)
         case .pen:
             freehand = [point]
             draft = Annotation(shape: .path([space.toVideo(point)]), style: tools.currentStyle, anchorTime: currentTime())
@@ -100,6 +105,8 @@ final class AnnotationInteraction {
             let aspect = videoSize.height > 0 ? videoSize.width / videoSize.height : 16 / 9
             let radius = AnnotationGeometry.circleRadius(center: a, to: b, aspect: aspect)
             draft = shapeDraft(.circle(center: a, radius: radius), style)
+        case .eraser:
+            erase(at: point, space: space)
         case .text, .spotlight:
             break
         }
@@ -142,6 +149,9 @@ final class AnnotationInteraction {
             }
         case .spotlight:
             if travelled < 10 { onSpotlight?(space.toVideo(point)) }
+        case .eraser:
+            erase(at: point, space: space)
+            store.remove(ids: erased)
         default:
             // A tap with a shape tool would leave an invisible shape; ignore it.
             if let draft, travelled > 6 { store.add(draft) }
@@ -156,6 +166,14 @@ final class AnnotationInteraction {
         draft = nil
         moving = nil
         freehand = []
+        erased = []
+    }
+
+    private func erase(at point: CGPoint, space: VideoSpace) {
+        let time = currentTime()
+        for annotation in store.annotations where !erased.contains(annotation.id) {
+            if AnnotationGeometry.hitTest(annotation, at: point, in: space, time: time) { erased.insert(annotation.id) }
+        }
     }
 
     private func shapeDraft(_ shape: AnnotationShape, _ style: AnnotationStyle) -> Annotation {

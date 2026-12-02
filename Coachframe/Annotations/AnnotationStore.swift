@@ -52,6 +52,13 @@ final class AnnotationStore {
         commit { $0.removeAll { $0.id == id } }
     }
 
+    /// Several drawings at once, as one undo step (an eraser stroke).
+    func remove(ids: Set<UUID>) {
+        guard annotations.contains(where: { ids.contains($0.id) }) else { return }
+        if let selectedID, ids.contains(selectedID) { self.selectedID = nil }
+        commit { $0.removeAll { ids.contains($0.id) } }
+    }
+
     func clear() {
         guard !annotations.isEmpty else { return }
         selectedID = nil

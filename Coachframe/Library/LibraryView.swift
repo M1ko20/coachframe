@@ -12,6 +12,7 @@ struct MatchGrid: View {
 
     @State private var search = ""
     @State private var photoSelection: PhotosPickerItem?
+    @State private var showsPhotoPicker = false
     @State private var showsFileImporter = false
     @State private var importing = false
     @State private var importError: String?
@@ -54,7 +55,7 @@ struct MatchGrid: View {
                                 Label("Create highlights", systemImage: "film.stack")
                             }
                         }
-                        ShareToTeamMenu(item: match)
+                        ShareToTeamButton(item: .match(match))
                         Button {
                             newTitle = match.title
                             renaming = match
@@ -76,6 +77,8 @@ struct MatchGrid: View {
                 if importing { ProgressView() } else { importMenu }
             }
         }
+        .photosPicker(isPresented: $showsPhotoPicker, selection: $photoSelection, matching: .videos,
+                      preferredItemEncoding: .current, photoLibrary: .shared())
         .onChange(of: photoSelection) { _, item in
             guard let item else { return }
             photoSelection = nil
@@ -128,7 +131,8 @@ struct MatchGrid: View {
 
     private var importMenu: some View {
         Menu {
-            PhotosPicker(selection: $photoSelection, matching: .videos, photoLibrary: .shared()) {
+            // A PhotosPicker inside a Menu disappears with the menu and never shows; present it from here.
+            Button { showsPhotoPicker = true } label: {
                 Label("From Photos", systemImage: "photo.on.rectangle")
             }
             Button { showsFileImporter = true } label: {
@@ -200,15 +204,30 @@ struct MovieFile: Transferable {
 
 // MARK: Clips
 
+/// Clips grouped into folders: one per match (named after it, renamed with it),
+/// plus one for clips without a match (tactics boards). Searching lists clips directly.
 struct ClipGrid: View {
     @Binding var open: OpenItem?
     @Environment(\.modelContext) private var context
     @Query(sort: \Clip.createdAt, order: .reverse) private var clips: [Clip]
     @State private var search = ""
+    @State private var renaming: Match?
+    @State private var newTitle = ""
 
-    private var filtered: [Clip] {
-        guard !search.isEmpty else { return clips }
-        return clips.filter {
+    private var folders: [ClipFolder] {
+        var byMatch: [PersistentIdentifier: [Clip]] = [:]
+        var loose: [Clip] = []
+        for clip in clips {
+            if let match = clip.match { byMatch[match.persistentModelID, default: []].append(clip) } else { loose.append(clip) }
+        }
+        var result = byMatch.values.compactMap { clips in clips.first?.match.map { ClipFolder(match: $0, clips: clips) } }
+        if !loose.isEmpty { result.append(ClipFolder(match: nil, clips: loose)) }
+        // Newest activity first.
+        return result.sorted { $0.latest > $1.latest }
+    }
+
+    private var found: [Clip] {
+        clips.filter {
             $0.title.localizedStandardContains(search) || ($0.match?.title.localizedStandardContains(search) ?? false)
         }
     }
@@ -217,29 +236,35 @@ struct ClipGrid: View {
         Group {
             if clips.isEmpty {
                 EmptyLibrary(message: "Clips you make during a match appear here.") { EmptyView() }
+            } else if !search.isEmpty {
+                VideoGrid(items: found) { ClipTile(clip: $0, open: $open) }
             } else {
-                VideoGrid(items: filtered) { clip in
-                    Button { open = .clip(clip) } label: {
+                VideoGrid(items: folders) { folder in
+                    NavigationLink {
+                        ClipFolderView(folder: folder, open: $open)
+                    } label: {
                         VideoTile(
-                            title: clip.title,
-                            thumbnailURL: (clip.thumbnailPath ?? clip.match?.thumbnailPath).map(MediaStore.url(for:)),
-                            duration: clip.duration,
-                            subtitle: subtitle(for: clip)
+                            title: folder.title,
+                            thumbnailURL: folder.thumbnailPath.map(MediaStore.url(for:)),
+                            duration: folder.clips.reduce(0) { $0 + $1.duration },
+                            subtitle: folder.subtitle,
+                            isFolder: true
                         )
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        ExportButton(item: clip)
-                        AddToPlaylistMenu(clip: clip)
-                        ShareToTeamMenu(item: clip)
-                        Button(role: .destructive) {
-                            MediaStore.remove(clip.videoPath)
-                            MediaStore.remove(clip.thumbnailPath)
-                            context.delete(clip)
-                            try? context.save()
-                        } label: {
-                            Label("Delete", systemImage: "trash")
+                        if let match = folder.match {
+                            Button {
+                                newTitle = match.title
+                                renaming = match
+                            } label: {
+                                Label("Rename", systemImage: "pencil")
+                            }
+                            Button { open = .match(match) } label: {
+                                Label("Open match", systemImage: "film")
+                            }
                         }
+                        ShareToTeamButton(item: .clips(title: folder.title, folder.clips))
                     }
                 }
             }
@@ -247,10 +272,108 @@ struct ClipGrid: View {
         .background(Theme.Palette.stage)
         .navigationTitle("Clips")
         .searchable(text: $search, prompt: Text("Search"))
+        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newTitle)
+            Button("Cancel", role: .cancel) { renaming = nil }
+            Button("Save") {
+                let title = newTitle.trimmingCharacters(in: .whitespaces)
+                if let renaming, !title.isEmpty {
+                    renaming.title = title
+                    try? context.save()
+                }
+                renaming = nil
+            }
+        } message: {
+            Text("The match is renamed too.")
+        }
+    }
+}
+
+/// The clips of one match, or of none.
+struct ClipFolder: Identifiable {
+    let match: Match?
+    let clips: [Clip]
+
+    var id: String { match?.id.uuidString ?? "none" }
+    var latest: Date { clips.map(\.createdAt).max() ?? .distantPast }
+    var title: String { match?.title ?? String(localized: "Without a match") }
+    var thumbnailPath: String? {
+        clips.first(where: { $0.thumbnailPath != nil })?.thumbnailPath ?? match?.thumbnailPath
+    }
+    var subtitle: String {
+        let date = (match?.date ?? latest).formatted(date: .abbreviated, time: .omitted)
+        return String(localized: "\(clips.count) clips") + " · " + date
+    }
+}
+
+struct ClipFolderView: View {
+    let folder: ClipFolder
+    @Binding var open: OpenItem?
+    @Query(sort: \Clip.createdAt, order: .reverse) private var allClips: [Clip]
+
+    /// Filtered in code: optional comparisons in a predicate misbehave on iOS 17.
+    private var clips: [Clip] {
+        let id = folder.match?.id
+        return allClips.filter { $0.match?.id == id }
     }
 
-    private func subtitle(for clip: Clip) -> String {
-        let source = clip.match?.title ?? clip.createdAt.formatted(date: .abbreviated, time: .omitted)
+    var body: some View {
+        Group {
+            if clips.isEmpty {
+                EmptyLibrary(message: "No clips left in this folder.") { EmptyView() }
+            } else {
+                VideoGrid(items: clips) { ClipTile(clip: $0, open: $open, showsMatch: false) }
+            }
+        }
+        .background(Theme.Palette.stage)
+        .navigationTitle(folder.match?.title ?? folder.title)
+        .toolbar {
+            if let match = folder.match {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { open = .match(match) } label: {
+                        Label("Open match", systemImage: "film")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A clip in the library, with its actions.
+struct ClipTile: View {
+    let clip: Clip
+    @Binding var open: OpenItem?
+    var showsMatch = true
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        Button { open = .clip(clip) } label: {
+            VideoTile(
+                title: clip.title,
+                thumbnailURL: (clip.thumbnailPath ?? clip.match?.thumbnailPath).map(MediaStore.url(for:)),
+                duration: clip.duration,
+                subtitle: subtitle
+            )
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            ExportButton(item: clip)
+            AddToPlaylistMenu(clip: clip)
+            ShareToTeamButton(item: .clip(clip))
+            Button(role: .destructive) {
+                MediaStore.remove(clip.videoPath)
+                MediaStore.remove(clip.thumbnailPath)
+                context.delete(clip)
+                try? context.save()
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+
+    private var subtitle: String {
+        let date = clip.createdAt.formatted(date: .abbreviated, time: .omitted)
+        let source = showsMatch ? (clip.match?.title ?? date) : date
         switch clip.kind {
         case .clip: return source
         case .analysis: return String(localized: "Recorded analysis") + " · " + source
@@ -260,29 +383,6 @@ struct ClipGrid: View {
 }
 
 // MARK: Shared pieces
-
-/// "Share to team" submenu for a match or clip.
-struct ShareToTeamMenu: View {
-    let item: any Analyzable
-    @State private var store = TeamStore.shared
-
-    var body: some View {
-        if store.availability == .available {
-            Menu {
-                if store.teams.isEmpty {
-                    Text("Create a team first")
-                }
-                ForEach(store.teams) { team in
-                    Button(team.name) {
-                        if let source = TeamStore.UploadSource(item) { store.upload(source, to: team) }
-                    }
-                }
-            } label: {
-                Label("Share to team", systemImage: "person.2")
-            }
-        }
-    }
-}
 
 /// Lazy adaptive grid: only visible tiles exist, so it scales to large libraries.
 struct VideoGrid<Item: Identifiable, Tile: View>: View {
@@ -308,6 +408,8 @@ struct VideoTile: View {
     let subtitle: String
     /// Set while the video is being downloaded.
     var progress: Double?
+    /// A folder of clips: total length and a folder badge.
+    var isFolder = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
@@ -319,6 +421,16 @@ struct VideoTile: View {
                             Color.black.opacity(0.55)
                             ProgressView().tint(.white)
                         }
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if isFolder {
+                        Image(systemName: "folder.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(6)
+                            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
+                            .padding(Theme.Space.s)
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {

@@ -13,10 +13,52 @@
     },
     "%lld clips": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld clip"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld clips"
+                }
+              }
+            }
+          }
+        },
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klipy: %lld"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klip"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klipy"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klipu"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld klipů"
+                }
+              }
+            }
           }
         }
       }
@@ -27,6 +69,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld s"
+          }
+        }
+      }
+    },
+    "A sketch with one step is not saved. Add a step to keep the board.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náčrt s jedním krokem se neukládá. Přidejte krok a tabule zůstane."
           }
         }
       }
@@ -97,6 +149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přidat text"
+          }
+        }
+      }
+    },
+    "Add to favourites": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do oblíbených"
           }
         }
       }
@@ -301,6 +363,16 @@
         }
       }
     },
+    "Choose the action above to put it here, or make a folder first.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akcí nahoře to uložíte sem, nebo nejdřív vytvořte složku."
+          }
+        }
+      }
+    },
     "Circle": {
       "localizations": {
         "cs": {
@@ -367,6 +439,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klipy"
+          }
+        }
+      }
+    },
+    "Clips and markers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy a značky"
           }
         }
       }
@@ -444,6 +526,16 @@
         }
       }
     },
+    "Create a team in the sidebar first.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív založte tým v postranním panelu."
+          }
+        }
+      }
+    },
     "Create highlights": {
       "localizations": {
         "cs": {
@@ -494,6 +586,16 @@
         }
       }
     },
+    "Delete %@ for everyone?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat %@ pro všechny?"
+          }
+        }
+      }
+    },
     "Delete drawing": {
       "localizations": {
         "cs": {
@@ -510,6 +612,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smazat pro všechny"
+          }
+        }
+      }
+    },
+    "Delete marker": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat značku"
+          }
+        }
+      }
+    },
+    "Delete marker and clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat značku i klip"
           }
         }
       }
@@ -654,6 +776,26 @@
         }
       }
     },
+    "Eraser": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guma"
+          }
+        }
+      }
+    },
+    "Everything in the folder is deleted too.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smaže se i všechno, co je ve složce."
+          }
+        }
+      }
+    },
     "Export image": {
       "localizations": {
         "cs": {
@@ -680,6 +822,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportuji video"
+          }
+        }
+      }
+    },
+    "Favourite": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblíbená"
+          }
+        }
+      }
+    },
+    "Favourites": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblíbené"
           }
         }
       }
@@ -880,6 +1042,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud"
+          }
+        }
+      }
+    },
+    "iCloud could not complete the request. Check that you are signed in to iCloud and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud požadavek nedokončil. Zkontrolujte, že jste přihlášení k iCloudu, a zkuste to znovu."
+          }
+        }
+      }
+    },
+    "iCloud is busy right now. Try again in a moment.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud je teď vytížený. Zkuste to za chvíli znovu."
           }
         }
       }
@@ -1104,6 +1286,26 @@
         }
       }
     },
+    "Make clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvořit klip"
+          }
+        }
+      }
+    },
+    "Makes a clip of this moment": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvoří klip z této chvíle"
+          }
+        }
+      }
+    },
     "Marker": {
       "localizations": {
         "cs": {
@@ -1204,6 +1406,26 @@
         }
       }
     },
+    "Move here": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesunout sem"
+          }
+        }
+      }
+    },
+    "Move to folder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesunout do složky"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "cs": {
@@ -1220,6 +1442,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nová tabule"
+          }
+        }
+      }
+    },
+    "New folder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nová složka"
           }
         }
       }
@@ -1294,6 +1526,26 @@
         }
       }
     },
+    "No clips left in this folder.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve složce už nejsou žádné klipy."
+          }
+        }
+      }
+    },
+    "No clips or markers yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné klipy ani značky."
+          }
+        }
+      }
+    },
     "No clips yet.": {
       "localizations": {
         "cs": {
@@ -1364,12 +1616,42 @@
         }
       }
     },
+    "Only the coach who created the team can invite others.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další trenéry může pozvat jen ten, kdo tým založil."
+          }
+        }
+      }
+    },
+    "Open match": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevřít zápas"
+          }
+        }
+      }
+    },
     "Open the video first so it downloads, then export it.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Nejdřív video otevřete, aby se stáhlo, a pak ho exportujte."
+          }
+        }
+      }
+    },
+    "Opens the clip as soon as it is ready": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevře klip, jakmile bude hotový"
           }
         }
       }
@@ -1470,6 +1752,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hráč"
+          }
+        }
+      }
+    },
+    "Playlist": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlist"
           }
         }
       }
@@ -1584,6 +1876,16 @@
         }
       }
     },
+    "Remove from favourites": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat z oblíbených"
+          }
+        }
+      }
+    },
     "Rename": {
       "localizations": {
         "cs": {
@@ -1640,6 +1942,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uložit"
+          }
+        }
+      }
+    },
+    "Save to my library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit do mé knihovny"
           }
         }
       }
@@ -1714,12 +2026,42 @@
         }
       }
     },
+    "Share here": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílet sem"
+          }
+        }
+      }
+    },
+    "Share matches, clips, boards or playlists here from the library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílejte sem zápasy, klipy, tabule nebo playlisty z knihovny."
+          }
+        }
+      }
+    },
     "Share to team": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Sdílet do týmu"
+          }
+        }
+      }
+    },
+    "Share to team…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílet do týmu…"
           }
         }
       }
@@ -1809,7 +2151,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reflektor svítí %lld s. Pusť video a uvidíš ho."
+            "value": "Reflektor zapnutý na %lld s. Pusťte video a uvidíte ho."
           }
         }
       }
@@ -1984,12 +2326,32 @@
         }
       }
     },
+    "The clips of this playlist are no longer in the team.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy z tohoto playlistu už v týmu nejsou."
+          }
+        }
+      }
+    },
     "The file has no video.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Soubor neobsahuje video."
+          }
+        }
+      }
+    },
+    "The invitation could not be prepared. Try again in a moment.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozvánku se nepodařilo připravit. Zkuste to za chvíli znovu."
           }
         }
       }
@@ -2020,6 +2382,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zápas i všechny klipy se uloží do knihovny."
+          }
+        }
+      }
+    },
+    "The match is renamed too.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přejmenuje se i zápas."
           }
         }
       }
@@ -2094,6 +2466,26 @@
         }
       }
     },
+    "This Apple Account cannot use iCloud sharing.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento Apple účet nemůže sdílet přes iCloud."
+          }
+        }
+      }
+    },
+    "This folder is no longer available.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tato složka už není k dispozici."
+          }
+        }
+      }
+    },
     "This match has no markers yet. Add them while watching (flag in the top bar) or during a live match.": {
       "localizations": {
         "cs": {
@@ -2110,6 +2502,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tento tým už není dostupný."
+          }
+        }
+      }
+    },
+    "This team no longer exists in iCloud. Pull down the sidebar to refresh, or create a new team.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento tým už v iCloudu neexistuje. Stáhněte postranní panel dolů pro obnovení, nebo založte nový tým."
           }
         }
       }
@@ -2220,6 +2622,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Celé hřiště"
+          }
+        }
+      }
+    },
+    "Without a match": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez zápasu"
           }
         }
       }

@@ -4,7 +4,7 @@ import SwiftUI
 /// drawings on, controls hidden until the screen is touched. On a TV or
 /// projector (AirPlay or cable) the iPad screen is mirrored as is.
 struct PresentationView: View {
-    let clips: [Clip]
+    let clips: [any Analyzable]
     let startIndex: Int
     let onClose: () -> Void
 
@@ -19,7 +19,7 @@ struct PresentationView: View {
     /// Pause on the last frame before the next clip starts.
     private static let pauseBetween: Duration = .seconds(1.5)
 
-    init(clips: [Clip], startIndex: Int, onClose: @escaping () -> Void) {
+    init(clips: [any Analyzable], startIndex: Int, onClose: @escaping () -> Void) {
         self.clips = clips
         self.startIndex = startIndex
         self.onClose = onClose
@@ -28,7 +28,7 @@ struct PresentationView: View {
         _interaction = State(initialValue: AnnotationInteraction(store: store, tools: ToolState()))
     }
 
-    private var clip: Clip? { clips.indices.contains(index) ? clips[index] : nil }
+    private var clip: (any Analyzable)? { clips.indices.contains(index) ? clips[index] : nil }
 
     var body: some View {
         ZStack {
@@ -93,7 +93,7 @@ struct PresentationView: View {
             HStack(spacing: Theme.Space.m) {
                 ToolButton(systemImage: "xmark", label: "Close") { onClose() }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(clip?.title ?? "")
+                    Text(clip?.displayTitle ?? "")
                         .font(Theme.Font.label)
                         .foregroundStyle(Theme.Palette.textPrimary)
                         .lineLimit(1)

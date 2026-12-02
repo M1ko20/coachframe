@@ -122,11 +122,13 @@ nonisolated struct Annotation: Codable, Hashable, Identifiable, Sendable {
 
 nonisolated enum Tool: String, CaseIterable, Codable, Sendable {
     case select, pen, line, arrow, circle, rect, text, player, spotlight
+    /// Removes the drawings it touches. Has its own button under the style, not a place in the list.
+    case eraser
 
     /// Tools on the tactics board (no video to track).
-    static let boardTools: [Tool] = allCases.filter { $0 != .spotlight }
+    static let boardTools: [Tool] = allCases.filter { $0 != .spotlight && $0 != .eraser }
     /// Tools over a video.
-    static let videoTools: [Tool] = allCases.filter { $0 != .player }
+    static let videoTools: [Tool] = allCases.filter { $0 != .player && $0 != .eraser }
 
     var systemImage: String {
         switch self {
@@ -139,10 +141,11 @@ nonisolated enum Tool: String, CaseIterable, Codable, Sendable {
         case .text: "textformat"
         case .player: "person.crop.circle"
         case .spotlight: "smallcircle.filled.circle"
+        case .eraser: "eraser"
         }
     }
 
-    var hasDash: Bool { ![.text, .select, .player, .spotlight].contains(self) }
+    var hasDash: Bool { ![.text, .select, .player, .spotlight, .eraser].contains(self) }
 
     static func defaultStyle(for tool: Tool) -> AnnotationStyle {
         switch tool {

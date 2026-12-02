@@ -7,6 +7,8 @@ enum SidebarItem: Hashable {
     case boards
     case playlists
     case team(String)
+    /// A starred team folder: team id and the folder's record name.
+    case teamFolder(String, String)
 }
 
 /// What the analysis workspace has open.
@@ -44,6 +46,14 @@ struct RootView: View {
     @State private var showsNewTeam = false
     @State private var live: LiveSession?
     @State private var teams = TeamStore.shared
+    @State private var favorites = FolderFavorites.shared
+    @Query(sort: \SharedFolder.name) private var sharedFolders: [SharedFolder]
+
+    private var favoriteFolders: [SharedFolder] {
+        sharedFolders.filter { folder in
+            favorites.contains(folder) && teams.teams.contains { $0.id == folder.teamID }
+        }
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -51,6 +61,7 @@ struct RootView: View {
         } detail: {
             NavigationStack {
                 detail
+                    .navigationDestination(for: TeamRoute.self) { route in teamDestination(route) }
             }
             .overlay(alignment: .bottom) {
                 VStack(spacing: 0) {
@@ -82,6 +93,11 @@ struct RootView: View {
         .fullScreenCover(item: $live) { session in
             LiveView(session: session) { live = nil }
         }
+        .sheet(item: $teams.pendingShare) { item in
+            TeamFolderPicker(actionTitle: "Share here") { team, folder in
+                Task { await teams.share(item, to: team, folder: folder, context: context) }
+            }
+        }
         .alert("iCloud", isPresented: Binding(get: { teams.lastError != nil }, set: { if !$0 { teams.lastError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -90,6 +106,11 @@ struct RootView: View {
         .task {
             // Before the debug seed, which may start a new live session.
             await LiveRecovery.repair(context: context)
+            // One-step sketches left over when the app ended with a board open.
+            for board in ((try? context.fetch(FetchDescriptor<Board>())) ?? []) where board.isDraft && board.steps.count < 2 {
+                context.delete(board)
+            }
+            try? context.save()
             await teams.refresh()
         }
         #if DEBUG
@@ -110,6 +131,14 @@ struct RootView: View {
                 Label("Clips", systemImage: "scissors").tag(SidebarItem.clips)
                 Label("Tactics boards", systemImage: "sportscourt").tag(SidebarItem.boards)
                 Label("Playlists", systemImage: "list.and.film").tag(SidebarItem.playlists)
+            }
+            if !favoriteFolders.isEmpty {
+                Section("Favourites") {
+                    ForEach(favoriteFolders) { folder in
+                        Label(folder.name, systemImage: "star")
+                            .tag(SidebarItem.teamFolder(folder.teamID, folder.recordName))
+                    }
+                }
             }
             Section("Teams") {
                 switch teams.availability {
@@ -170,6 +199,25 @@ struct RootView: View {
     }
 
     @ViewBuilder
+    private func teamDestination(_ route: TeamRoute) -> some View {
+        switch route {
+        case .folder(let teamID, let name):
+            if let team = teams.teams.first(where: { $0.id == teamID }),
+               let folder = sharedFolders.first(where: { $0.teamID == teamID && $0.recordName == name }) {
+                TeamView(team: team, folder: folder, open: $open, openBoard: $openBoard)
+            } else {
+                EmptyLibrary(message: "This folder is no longer available.") { EmptyView() }
+            }
+        case .playlist(let key):
+            if let playlist = try? context.fetch(FetchDescriptor<SharedPlaylist>(predicate: #Predicate { $0.key == key })).first {
+                SharedPlaylistView(playlist: playlist)
+            } else {
+                EmptyLibrary(message: "The clips of this playlist are no longer in the team.") { EmptyView() }
+            }
+        }
+    }
+
+    @ViewBuilder
     private var detail: some View {
         switch selection ?? .matches {
         case .matches:
@@ -182,9 +230,16 @@ struct RootView: View {
             PlaylistList()
         case .team(let id):
             if let team = teams.teams.first(where: { $0.id == id }) {
-                TeamView(team: team, open: $open).id(team.id)
+                TeamView(team: team, open: $open, openBoard: $openBoard).id(team.id)
             } else {
                 EmptyLibrary(message: "This team is no longer available.") { EmptyView() }
+            }
+        case .teamFolder(let teamID, let name):
+            if let team = teams.teams.first(where: { $0.id == teamID }),
+               let folder = sharedFolders.first(where: { $0.teamID == teamID && $0.recordName == name }) {
+                TeamView(team: team, folder: folder, open: $open, openBoard: $openBoard).id(folder.key)
+            } else {
+                EmptyLibrary(message: "This folder is no longer available.") { EmptyView() }
             }
         }
     }
