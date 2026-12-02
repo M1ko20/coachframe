@@ -23,16 +23,47 @@ scripts/promo/scene.sh $IPAD live 16 yes 1 cs -landscape YES -startLive YES -aut
 scripts/promo/scene.sh $IPAD stats 10 yes 1 cs -landscape YES -openFirst YES -demoMarkers YES -openStats YES
 scripts/promo/scene.sh $IPAD board 11 no 1 cs -landscape YES -openBoard YES -playBoard YES
 scripts/promo/scene.sh $IPAD present 16 yes 1 cs -landscape YES -demoPlaylist YES -present YES
+# Recording an analysis with voice: recording starts first, then the drawing, then playback.
+scripts/promo/scene.sh $IPAD record 26 yes 1 cs -openFirst YES -seekTo 9 -demoDraw YES -autoRecord 9
 ```
+
+`record.mov` is taken with the iPad upright (the promo shows it as an iPad in portrait). The
+exported analysis the app saved is the video in the players' chat: copy the newest
+`Library/Application Support/Media/videos/*.mp4` from `xcrun simctl get_app_container $IPAD cz.mikolas.coachframe data`
+to `raw/analysis.mp4`.
+
+`-landscape YES` only works when the simulator iPad is not in windowed mode (iPadOS 26:
+Settings › Multitasking › Full Screen Apps); otherwise iPadOS refuses programmatic rotation.
 
 The camera scene records both simulators at once: the iPhone with
 `-cameraMode YES -autoAccept YES -landscape YES -seedVideo $FOOTAGE` into `raw/phone.mov`,
 the iPad with `-livePeer YES -landscape YES` into `raw/peer.mov`
 (`xcrun simctl io <sim> recordVideo --codec=h264`).
 
-Then `python3 scripts/promo/compose.py cs` (and `en`) writes `out/coachframe-promo-<lang>.mp4`
-(1920×1080) and `out/app-preview-ipad-13.mp4` (1600×1200, App Store app preview).
-Cut points per scene are in `SCENES` and `PREVIEW`; check them against the recordings.
+Footage (all CC BY-SA 4.0, Wikimedia Commons, credited in the end card):
+`FOOTAGE` gameplay by Jiří Zelenka; `BENCH` (bench and a goal, the hook) and `HANDSHAKE` (closing line)
+are “Florbal T.J.Sklo Bohemia Světlá n Sázavou 02” and “Zápas T.J. Sklo Bohemia Světlá n S - Florbal
+Jindřichův Hradec 22” by Pohled 111, converted with `ffmpeg -i in.webm -c:v libx264 -crf 14 -an out.mp4`.
+Highlights from YouTube (e.g. Český florbal) are free to watch, not to reuse: don't put them in the promo.
+
+```sh
+FOOTAGE=… BENCH=… HANDSHAKE=… python3 scripts/promo/compose.py cs   # and en
+```
+
+writes `out/coachframe-promo-<lang>.mp4` (1920×1080, 52 s) and `out/app-preview-ipad-13.mp4`
+(1600×1200, 24 s, App Store app preview). `ONLY=share python3 compose.py cs` renders one scene to `tmp-cs/`.
+
+- Story of one coach's day, each chapter with a time of day: hook over the bench footage
+  (3 lines + logo), 18:40 the iPhone in the stands is the camera, 19:27 one tap shows the last
+  30 s, drawing and spotlight on the bench, 21:10 the staff gets the clip through iCloud
+  (motion graphic), 22:00 the analysis is recorded with voice, 22:15 it plays in the players'
+  group chat (generic chat, no brand), Monday: quick cuts of stats, board and meeting,
+  then the closing line over the handshake and the end card.
+- Cuts sit on the beat: 120 BPM, a bar = 2 s. `STORY` sets per scene the length, recording,
+  start, speed, zoom into the screen, its focus point and an optional tap marker.
+- Music: `music.py` synthesizes an original track (no samples, no licence needed) timed to the
+  cut: build-up, drop when the story starts, breakdown at the closing line. `MUSIC=own.wav` uses
+  your own track instead (it should be 120 BPM with the drop at 8 s).
 
 ## Screenshots
 

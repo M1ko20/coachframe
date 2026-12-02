@@ -39,7 +39,7 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 | Pole | Hodnota |
 |---|---|
 | Platforma | iOS (iPad i iPhone) |
-| Název | `Coachframe` (při vyhledávání 30. 11. 2026 volný; jistotu dá až založení appky). Záloha: `Coachframe: Video Coach` |
+| Název | cs `Coachframe`, en `Coachframe: Video Coach` (anglické „Coachframe“ už je obsazené). Appka je založená 30. 11. 2026, Apple ID 6841176680 |
 | Primární jazyk | čeština |
 | Bundle ID | viz bod 1 |
 | SKU | `coachframe-ipad` |
@@ -160,11 +160,18 @@ Zbývá udělat ručně tohle, v tomto pořadí.
 
 Hotové soubory jsou v `AppStore/media/` (negitují se):
 
+- `app-icon-1024.png`: ikona 1024×1024, PNG bez průhlednosti a se čtvercovými rohy (rohy zaobluje Apple).
+  Stejná jako v appce; App Store Connect si ji bere z buildu, soubor je pro web, prezentace a ruční nahrání.
+  Znovu: `python3 scripts/make_icon.py AppStore/media/app-icon-1024.png`.
 - `screenshots/ipad/{cs,en}/01…06.png`: iPad 13" (2752×2064, na šířku), nadpis a obrazovka appky.
 - `screenshots/iphone/{cs,en}/01…05.png`: iPhone 6,9" (1320×2868).
-- `app-preview-ipad-13.mp4`: náhled do App Storu pro iPad (1600×1200, 25 s, jen záznam appky).
-  App Store Connect › verze › App Previews and Screenshots › iPad 13".
-- `coachframe-promo-cs.mp4`, `coachframe-promo-en.mp4`: promo na sdílení (1920×1080, 42 s, bez hudby).
+- `screenshots/iphone-6.3/{cs,en}/`: totéž zmenšené na 1206×2622. App Store Connect teď u iPhonu chce
+  „medium display“ (6,1"/6,3") a 6,9" rozměry odmítá.
+- `app-preview-ipad-13.mp4`: náhled do App Storu pro iPad (1600×1200, 24 s, záznam appky s hudbou).
+  `app-preview-ipad-13-upload.mp4` je totéž pod 10 MB pro nahrání přes prohlížeč.
+  App Store Connect › verze › App Previews and Screenshots › iPad 13" (u cs i en).
+- `coachframe-promo-cs.mp4`, `coachframe-promo-en.mp4`: promo na sdílení (1920×1080, 52 s, s hudbou): příběh jednoho trenérského dne od kamery na tribuně po rozbor v mobilech hráčů.
+- `coachframe-music.wav`: hudba z prom (vlastní syntéza, `scripts/promo/music.py`, bez licence).
 
 Jak je vyrobit znovu (třeba s vlastním záznamem zápasu): `scripts/promo/README.md`.
 

@@ -8,6 +8,7 @@ OUT=${PROMO_DIR:?set PROMO_DIR}/raw
 xcrun simctl terminate $SIM $B 2>/dev/null
 if [[ $FRESH == yes ]]; then
   xcrun simctl uninstall $SIM $B; xcrun simctl install $SIM $APP
+  xcrun simctl privacy $SIM grant microphone $B 2>/dev/null
   # Seed once without recording.
   xcrun simctl launch $SIM $B -seedVideo $F -seedCount $COUNT -AppleLanguages "($LANGC)" -AppleLocale ${LANGC}_CZ >/dev/null
   sleep $(( 4 + COUNT * 2 )); xcrun simctl terminate $SIM $B

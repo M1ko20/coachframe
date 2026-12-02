@@ -110,10 +110,14 @@ struct AnalysisWorkspace: View {
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "startTrim"), let clip = item as? Clip { await beginTrim(clip) }
             if UserDefaults.standard.bool(forKey: "openStats") { showsStats = true }
-            await runPromoScript()
+            // Recording starts first, so a scripted drawing (-demoDraw) ends up in the analysis.
             let seconds = UserDefaults.standard.double(forKey: "autoRecord")
             if seconds > 0 {
+                try? await Task.sleep(for: .milliseconds(800))
                 startRecording()
+            }
+            await runPromoScript()
+            if seconds > 0 {
                 controller.play()
                 try? await Task.sleep(for: .seconds(seconds))
                 await finishRecording(share: true)

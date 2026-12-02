@@ -172,7 +172,17 @@ enum DebugSeed {
     static func applyOrientation() {
         guard UserDefaults.standard.bool(forKey: "landscape"),
               let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
+            print("landscape request failed: \(error)")
+        }
+        // A request made before the scene is active is sometimes ignored; ask again.
+        Task { @MainActor in
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard scene.effectiveGeometry.interfaceOrientation.isPortrait else { return }
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            }
+        }
     }
 
     /// Match names for the library in screenshots and the promo.
